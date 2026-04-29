@@ -1,0 +1,30 @@
+[project]
+name = "pipeline"
+version = "0.1.0"
+description = "Daily Advocu→MongoDB sync for the WTM Global Ambassador Map"
+readme = "README.md"
+authors = [
+    { name = "vadal", email = "vasouladalakiari@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "beautifulsoup4>=4.14.3",
+    "geopy>=2.4.1",
+    "httpx>=0.28.1",
+    "pydantic>=2.13.3",
+    "pydantic-settings>=2.14.0",
+    "pymongo>=4.17.0",
+]
+
+[project.scripts]
+pipeline = "pipeline.orchestrate:main"
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.9.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.3",
+    "ruff>=0.15.12",
+]
