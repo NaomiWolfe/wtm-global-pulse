@@ -30,20 +30,24 @@ const EMPTY_AMBASSADORS: Ambassador[] = [];
 // overlapping the header + search bar. Mobile popups are taller (stacked
 // layout), so anchor lower.
 function getMarkerAnchorFraction(): number {
-  return window.innerWidth < 640 ? 0.88 : 0.7;
+  return window.innerWidth < 640 ? 0.92 : 0.88;
 }
 
 interface PopupControllerProps {
   selected: { ambassador: Ambassador; latlng: L.LatLng } | null;
   skipPan?: boolean;
+  onClose: () => void;
 }
 
-function PopupController({ selected, skipPan }: PopupControllerProps) {
+function PopupController({ selected, skipPan, onClose }: PopupControllerProps) {
   const map = useMap();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<Root | null>(null);
   const popupRef = useRef<L.Popup | null>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const programmaticCloseRef = useRef(false);
 
   useEffect(() => {
     const container = document.createElement("div");
@@ -65,7 +69,15 @@ function PopupController({ selected, skipPan }: PopupControllerProps) {
     ro.observe(container);
     resizeObserverRef.current = ro;
 
+    const handlePopupClose = (e: L.PopupEvent) => {
+      if (e.popup === popupRef.current && !programmaticCloseRef.current) {
+        onCloseRef.current();
+      }
+    };
+    map.on("popupclose", handlePopupClose);
+
     return () => {
+      map.off("popupclose", handlePopupClose);
       ro.disconnect();
       resizeObserverRef.current = null;
       const root = rootRef.current;
@@ -74,7 +86,7 @@ function PopupController({ selected, skipPan }: PopupControllerProps) {
       containerRef.current = null;
       queueMicrotask(() => root?.unmount());
     };
-  }, []);
+  }, [map]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -83,7 +95,9 @@ function PopupController({ selected, skipPan }: PopupControllerProps) {
     if (!container || !root || !popup) return;
 
     if (!selected) {
+      programmaticCloseRef.current = true;
       map.closePopup(popup);
+      programmaticCloseRef.current = false;
       return;
     }
 
@@ -94,7 +108,9 @@ function PopupController({ selected, skipPan }: PopupControllerProps) {
       map.panBy(L.point(px.x - size.x / 2, px.y - size.y * anchor));
     }
     root.render(<AmbassadorPopup ambassador={selected.ambassador} />);
+    programmaticCloseRef.current = true;
     popup.setLatLng(selected.latlng).setContent(container).openOn(map);
+    programmaticCloseRef.current = false;
   }, [map, selected, skipPan]);
 
   return null;
@@ -197,6 +213,7 @@ export function AmbassadorMap() {
   const [selected, setSelected] = useState<
     { ambassador: Ambassador; latlng: L.LatLng } | null
   >(null);
+  const [dismissedAutoId, setDismissedAutoId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(MIN_ZOOM);
   const [filters, setFilters] = useState<AppliedFilters>(EMPTY_FILTERS);
 
@@ -227,9 +244,10 @@ export function AmbassadorMap() {
   const autoSelected = useMemo(() => {
     if (filteredAmbassadors.length !== 1) return null;
     const a = filteredAmbassadors[0];
+    if (a._id === dismissedAutoId) return null;
     const [lat, lng] = geoToLatLng(a.location.coordinates);
     return { ambassador: a, latlng: L.latLng(lat, lng) };
-  }, [filteredAmbassadors]);
+  }, [filteredAmbassadors, dismissedAutoId]);
 
   // Manual selection: only keep it if the ambassador is still in the filtered set
   const visibleSelected = useMemo(() => {
@@ -243,7 +261,15 @@ export function AmbassadorMap() {
   const effectiveSelected = autoSelected ?? visibleSelected;
 
   function handleSelect(ambassador: Ambassador, latlng: L.LatLng) {
+    setDismissedAutoId(null);
     setSelected({ ambassador, latlng });
+  }
+
+  function handlePopupClose() {
+    if (autoSelected) {
+      setDismissedAutoId(autoSelected.ambassador._id);
+    }
+    setSelected(null);
   }
 
   return (
@@ -273,6 +299,7 @@ export function AmbassadorMap() {
         <PopupController
           selected={effectiveSelected}
           skipPan={Boolean(autoSelected)}
+          onClose={handlePopupClose}
         />
         <ZoomTracker onZoom={setZoom} />
         <MapFocusController

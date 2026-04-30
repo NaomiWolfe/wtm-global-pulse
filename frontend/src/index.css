@@ -81,6 +81,12 @@ html, body, #root {
   border-width: 0;
 }
 
+.wtm-marker-icon {
+  background: none !important;
+  border: none !important;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
+}
+
 .wtm-cluster-icon div {
   /* #1a1a1a on jade (#00bfa5) = 8.1:1 — passes SC 1.4.3 */
   background: var(--color-wtm-jade);

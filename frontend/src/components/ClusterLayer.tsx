@@ -3,18 +3,20 @@ import { useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet.markercluster";
 
-import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
-import iconUrl from "leaflet/dist/images/marker-icon.png";
-import shadowUrl from "leaflet/dist/images/marker-shadow.png";
-
 import type { Ambassador } from "../types/ambassador";
 import { geoToLatLng } from "../lib/coords";
 
-interface IconDefaultPrototype {
-  _getIconUrl?: unknown;
-}
-delete (L.Icon.Default.prototype as IconDefaultPrototype)._getIconUrl;
-L.Icon.Default.mergeOptions({ iconRetinaUrl, iconUrl, shadowUrl });
+const MARKER_ICON = L.divIcon({
+  html: `<svg width="28" height="40" viewBox="0 0 28 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M14 0C6.268 0 0 6.268 0 14c0 10.5 14 26 14 26S28 24.5 28 14C28 6.268 21.732 0 14 0z" fill="#0076cf"/>
+    <circle cx="14" cy="14" r="5.5" fill="white"/>
+    <circle cx="14" cy="14" r="3.5" fill="#00bfa5"/>
+  </svg>`,
+  className: "wtm-marker-icon",
+  iconSize: L.point(28, 40),
+  iconAnchor: L.point(14, 40),
+  popupAnchor: L.point(0, -40),
+});
 
 const clusterIcon = (cluster: L.MarkerCluster) => {
   const count = cluster.getChildCount();
@@ -68,7 +70,7 @@ export function ClusterLayer({ ambassadors, onSelect }: ClusterLayerProps) {
     const markers = ambassadors.map((ambassador) => {
       const latlng = geoToLatLng(ambassador.location.coordinates);
       const label = `${ambassador.name}, ${ambassador.location.city}, ${ambassador.location.country}`;
-      const marker = L.marker(latlng, { alt: label, title: label });
+      const marker = L.marker(latlng, { icon: MARKER_ICON, alt: label, title: label });
       marker.on("click", (e) => {
         onSelectRef.current(ambassador, e.latlng);
       });
