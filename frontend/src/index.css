@@ -27,6 +27,16 @@ html, body, #root {
   );
 }
 
+.leaflet-container {
+  background: #D4DADC !important;
+}
+
+/* Sit below the popup pane (z-700) and the PulseInfoBox (z-[500]) so they
+   visually layer on top of the zoom buttons. */
+.leaflet-bottom.leaflet-right {
+  z-index: 400;
+}
+
 .wtm-popup-leaflet .leaflet-popup-content-wrapper {
   border-radius: 16px;
   padding: 0;

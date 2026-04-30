@@ -7,6 +7,7 @@ function App() {
         <h1 className="text-lg font-bold tracking-tight text-wtm-blue">
           WTM Global Pulse
         </h1>
+        <div id="header-filter-slot" className="ml-auto flex items-center" />
       </header>
       <main className="relative flex-1">
         <AmbassadorMap />
