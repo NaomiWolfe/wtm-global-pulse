@@ -19,8 +19,7 @@ L.Icon.Default.mergeOptions({ iconRetinaUrl, iconUrl, shadowUrl });
 const clusterIcon = (cluster: L.MarkerCluster) => {
   const count = cluster.getChildCount();
   const size = count < 10 ? 20 : count < 100 ? 30 : 50;
-  // We can hide how many ambassadors exist in each cluster
-  const html = `<div style="width:${size}px;height:${size}px">${count}</div>`;
+  const html = `<div style="width:${size}px;height:${size}px" aria-hidden="true">${count}</div><span class="sr-only">${count} ambassadors in this area</span>`;
   return L.divIcon({
     html,
     className: "wtm-cluster-icon",
@@ -68,7 +67,8 @@ export function ClusterLayer({ ambassadors, onSelect }: ClusterLayerProps) {
 
     const markers = ambassadors.map((ambassador) => {
       const latlng = geoToLatLng(ambassador.location.coordinates);
-      const marker = L.marker(latlng);
+      const label = `${ambassador.name}, ${ambassador.location.city}, ${ambassador.location.country}`;
+      const marker = L.marker(latlng, { alt: label, title: label });
       marker.on("click", (e) => {
         onSelectRef.current(ambassador, e.latlng);
       });

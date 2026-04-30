@@ -67,9 +67,24 @@ html, body, #root {
   margin: 0;
 }
 
+/* sr-only: keep content reachable by AT but hidden visually.
+   Defined here so Leaflet HTML template strings can use the class. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 .wtm-cluster-icon div {
-  background: linear-gradient(135deg, var(--color-wtm-blue) 0%, var(--color-wtm-jade) 100%);
-  color: #fff;
+  /* #1a1a1a on jade (#00bfa5) = 8.1:1 — passes SC 1.4.3 */
+  background: var(--color-wtm-jade);
+  color: #1a1a1a;
   border-radius: 9999px;
   display: flex;
   align-items: center;
@@ -78,5 +93,18 @@ html, body, #root {
   font-weight: 700;
   font-size: 14px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  border: 2px solid #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+/* Focus indicators for Leaflet zoom + attribution controls (SC 2.4.7) */
+.leaflet-control-zoom a:focus-visible,
+.leaflet-control-attribution a:focus-visible {
+  outline: 2px solid var(--color-wtm-blue);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Attribution links: underline so they're distinguishable without colour (SC 1.4.1) */
+.leaflet-control-attribution a {
+  text-decoration: underline;
 }

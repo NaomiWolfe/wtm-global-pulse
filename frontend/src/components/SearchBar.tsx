@@ -166,6 +166,8 @@ export function SearchBar({
           className="min-w-0 flex-1 bg-transparent px-2 py-1 text-sm text-wtm-charcoal placeholder:text-wtm-charcoal/60 focus:outline-none"
         />
 
+        <button type="submit" className="sr-only">Search</button>
+
         <div className="hidden items-center gap-1 sm:flex">
           <div className="mx-1 h-6 w-px bg-neutral-200" aria-hidden="true" />
 
