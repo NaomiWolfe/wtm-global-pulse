@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import { createRoot, type Root } from "react-dom/client";
@@ -12,6 +12,9 @@ import { fetchAmbassadors } from "../api/client";
 import type { Ambassador } from "../types/ambassador";
 import { ClusterLayer } from "./ClusterLayer";
 import { AmbassadorPopup } from "./AmbassadorPopup";
+import { PulseInfoBox } from "./PulseInfoBox";
+
+const MIN_ZOOM = 2;
 
 const EMPTY_AMBASSADORS: Ambassador[] = [];
 
@@ -78,6 +81,23 @@ function PopupController({ selected }: PopupControllerProps) {
   return null;
 }
 
+interface ZoomTrackerProps {
+  onZoom: (zoom: number) => void;
+}
+
+function ZoomTracker({ onZoom }: ZoomTrackerProps) {
+  const map = useMap();
+  useEffect(() => {
+    onZoom(map.getZoom());
+    const handler = () => onZoom(map.getZoom());
+    map.on("zoomend", handler);
+    return () => {
+      map.off("zoomend", handler);
+    };
+  }, [map, onZoom]);
+  return null;
+}
+
 export function AmbassadorMap() {
   const { data, isPending, isError, error } = useQuery({
     queryKey: ["ambassadors"],
@@ -86,15 +106,20 @@ export function AmbassadorMap() {
   const [selected, setSelected] = useState<
     { ambassador: Ambassador; latlng: L.LatLng } | null
   >(null);
+  const [zoom, setZoom] = useState(MIN_ZOOM);
 
   const ambassadors = data ?? EMPTY_AMBASSADORS;
+  const activeCount = useMemo(
+    () => ambassadors.filter((a) => a.is_active).length,
+    [ambassadors],
+  );
 
   return (
     <div className="relative h-full w-full">
       <MapContainer
         center={[20, 0]}
-        zoom={2}
-        minZoom={2}
+        zoom={MIN_ZOOM}
+        minZoom={MIN_ZOOM}
         worldCopyJump
         scrollWheelZoom
         className="h-full w-full"
@@ -110,7 +135,11 @@ export function AmbassadorMap() {
           onSelect={(ambassador, latlng) => setSelected({ ambassador, latlng })}
         />
         <PopupController selected={selected} />
+        <ZoomTracker onZoom={setZoom} />
       </MapContainer>
+      {!isPending && !isError && (
+        <PulseInfoBox count={activeCount} visible={zoom === MIN_ZOOM} />
+      )}
       {isPending && (
         <div
           role="status"

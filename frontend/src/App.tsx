@@ -1,22 +1,18 @@
-import { MapContainer, TileLayer } from 'react-leaflet'
-import 'leaflet/dist/leaflet.css'
+import { AmbassadorMap } from "./components/AmbassadorMap";
 
 function App() {
   return (
-    <div className="h-screen w-screen">
-      <MapContainer
-        center={[0, 0]}
-        zoom={2}
-        scrollWheelZoom
-        className="h-full w-full"
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-      </MapContainer>
+    <div className="flex h-screen w-screen flex-col">
+      <header className="flex h-14 shrink-0 items-center border-b border-neutral-200 bg-white px-6 shadow-sm">
+        <h1 className="text-lg font-bold tracking-tight text-wtm-blue">
+          WTM Global Pulse
+        </h1>
+      </header>
+      <main className="relative flex-1">
+        <AmbassadorMap />
+      </main>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;

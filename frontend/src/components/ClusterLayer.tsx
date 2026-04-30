@@ -18,7 +18,8 @@ L.Icon.Default.mergeOptions({ iconRetinaUrl, iconUrl, shadowUrl });
 
 const clusterIcon = (cluster: L.MarkerCluster) => {
   const count = cluster.getChildCount();
-  const size = count < 10 ? 36 : count < 100 ? 44 : 52;
+  const size = count < 10 ? 20 : count < 100 ? 30 : 50;
+  // We can hide how many ambassadors exist in each cluster
   const html = `<div style="width:${size}px;height:${size}px">${count}</div>`;
   return L.divIcon({
     html,
