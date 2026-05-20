@@ -1,0 +1,37 @@
+name: Daily Advocu Sync
+
+on:
+  schedule:
+    - cron: "0 3 * * *"   # 03:00 UTC daily (SPEC §8)
+  workflow_dispatch:
+
+concurrency:
+  group: pipeline-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run pipeline
+        env:
+          ADVOCU_TOKEN_URL: ${{ secrets.ADVOCU_TOKEN_URL }}
+          ADVOCU_CLIENT_ID: ${{ secrets.ADVOCU_CLIENT_ID }}
+          ADVOCU_CLIENT_SECRET: ${{ secrets.ADVOCU_CLIENT_SECRET }}
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: uv run pipeline
