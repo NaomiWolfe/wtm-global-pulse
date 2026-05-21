@@ -18,6 +18,10 @@ interface SearchBarProps {
   onChange: (filters: AppliedFilters) => void;
   skills: string[];
   countries: string[];
+  onNearMe: () => void;
+  nearbyActive: boolean;
+  nearbyPending: boolean;
+  onClearNearby: () => void;
 }
 
 type OpenDropdown = "skills" | "region" | null;
@@ -29,6 +33,10 @@ export function SearchBar({
   onChange,
   skills,
   countries,
+  onNearMe,
+  nearbyActive,
+  nearbyPending,
+  onClearNearby,
 }: SearchBarProps) {
   const inputId = useId();
   const [localQ, setLocalQ] = useState(filters.q);
@@ -162,11 +170,19 @@ export function SearchBar({
           value={localQ}
           onChange={handleInputChange}
           onKeyDown={handleInputKeyDown}
-          placeholder="Search by name, city, or specialty…"
+          placeholder="Search by name or bio…"
           className="min-w-0 flex-1 bg-transparent px-2 py-1 text-sm text-wtm-charcoal placeholder:text-wtm-charcoal/60 focus:outline-none"
         />
 
         <button type="submit" className="sr-only">Search</button>
+
+        <div className="mx-1 h-6 w-px bg-neutral-200" aria-hidden="true" />
+        <NearMeButton
+          active={nearbyActive}
+          pending={nearbyPending}
+          onActivate={onNearMe}
+          onClear={onClearNearby}
+        />
 
         <div className="hidden items-center gap-1 sm:flex">
           <div className="mx-1 h-6 w-px bg-neutral-200" aria-hidden="true" />
@@ -237,6 +253,35 @@ export function SearchBar({
         />
       )}
     </>
+  );
+}
+
+interface NearMeButtonProps {
+  active: boolean;
+  pending: boolean;
+  onActivate: () => void;
+  onClear: () => void;
+}
+
+function NearMeButton({ active, pending, onActivate, onClear }: NearMeButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={active ? onClear : onActivate}
+      disabled={pending}
+      aria-pressed={active}
+      aria-label={
+        active ? "Clear near me filter" : "Find ambassadors near me"
+      }
+      data-active={active}
+      className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-wtm-charcoal hover:bg-neutral-100 disabled:opacity-60 data-[active=true]:bg-wtm-blue data-[active=true]:text-white data-[active=true]:hover:bg-wtm-blue/90"
+    >
+      <LocationIcon className="size-4" />
+      <span className="hidden sm:inline">
+        {pending ? "Locating…" : "Near me"}
+      </span>
+      {active && <CloseIcon className="size-3" />}
+    </button>
   );
 }
 
@@ -631,6 +676,24 @@ function SearchIcon({ className }: { className?: string }) {
     >
       <circle cx="11" cy="11" r="7" />
       <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+function LocationIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
     </svg>
   );
 }

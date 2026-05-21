@@ -19,6 +19,4 @@ export interface Ambassador {
     twitter?: string;
     github?: string;
   };
-  last_synced: string;
-  is_active: boolean;
 }

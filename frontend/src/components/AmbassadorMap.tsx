@@ -2,18 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap, ZoomControl } from "react-leaflet";
 import L from "leaflet";
 import { createRoot, type Root } from "react-dom/client";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 
-import { fetchAmbassadors } from "../api/client";
-import {
-  applyFilters,
-  EMPTY_FILTERS,
-  type AppliedFilters,
-} from "../lib/filterAmbassadors";
+import { fetchNearby, searchAmbassadors } from "../api/client";
+import { EMPTY_FILTERS, type AppliedFilters } from "../lib/filterAmbassadors";
 import { geoToLatLng } from "../lib/coords";
 import type { Ambassador } from "../types/ambassador";
 import { ClusterLayer } from "./ClusterLayer";
@@ -23,7 +19,14 @@ import { SearchBar } from "./SearchBar";
 
 const MIN_ZOOM = 2;
 const DEFAULT_CENTER: L.LatLngTuple = [20, 0];
+const NEARBY_ZOOM = 7;
 const EMPTY_AMBASSADORS: Ambassador[] = [];
+
+/** User coordinates for a "Near me" query. */
+interface NearbyCoords {
+  lat: number;
+  lng: number;
+}
 
 // Vertical screen position (as fraction of viewport height) where the marker
 // should land after panning, leaving room above for the popup card without
@@ -205,40 +208,62 @@ function MapFocusController({
   return null;
 }
 
+interface NearbyFocusControllerProps {
+  nearby: NearbyCoords | null;
+}
+
+function NearbyFocusController({ nearby }: NearbyFocusControllerProps) {
+  const map = useMap();
+  const prevNearbyRef = useRef<NearbyCoords | null>(null);
+
+  useEffect(() => {
+    if (nearby && nearby !== prevNearbyRef.current) {
+      map.flyTo([nearby.lat, nearby.lng], NEARBY_ZOOM, { duration: 0.8 });
+    }
+    prevNearbyRef.current = nearby;
+  }, [nearby, map]);
+
+  return null;
+}
+
 export function AmbassadorMap() {
-  const { data, isPending, isError, error } = useQuery({
-    queryKey: ["ambassadors"],
-    queryFn: fetchAmbassadors,
+  const [filters, setFilters] = useState<AppliedFilters>(EMPTY_FILTERS);
+  const [nearby, setNearby] = useState<NearbyCoords | null>(null);
+  const [nearbyPending, setNearbyPending] = useState(false);
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
+
+  const optionsQuery = useQuery({
+    queryKey: ["search", EMPTY_FILTERS],
+    queryFn: () => searchAmbassadors(EMPTY_FILTERS),
+    staleTime: Infinity,
   });
+
+  const resultsQuery = useQuery({
+    queryKey: nearby ? ["nearby", nearby] : ["search", filters],
+    queryFn: () => (nearby ? fetchNearby(nearby) : searchAmbassadors(filters)),
+    placeholderData: keepPreviousData,
+  });
+
   const [selected, setSelected] = useState<
     { ambassador: Ambassador; latlng: L.LatLng } | null
   >(null);
   const [dismissedAutoId, setDismissedAutoId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(MIN_ZOOM);
-  const [filters, setFilters] = useState<AppliedFilters>(EMPTY_FILTERS);
 
-  const ambassadors = data ?? EMPTY_AMBASSADORS;
-  const activeCount = useMemo(
-    () => ambassadors.filter((a) => a.is_active).length,
-    [ambassadors],
-  );
+  const allAmbassadors = optionsQuery.data ?? EMPTY_AMBASSADORS;
+  const filteredAmbassadors = resultsQuery.data ?? EMPTY_AMBASSADORS;
 
   const availableSkills = useMemo(() => {
     const set = new Set<string>();
-    for (const a of ambassadors) for (const s of a.expertise) set.add(s);
+    for (const a of allAmbassadors) for (const s of a.expertise) set.add(s);
     return [...set].sort();
-  }, [ambassadors]);
+  }, [allAmbassadors]);
 
   const availableCountries = useMemo(() => {
     const set = new Set<string>();
-    for (const a of ambassadors) set.add(a.location.country);
+    for (const a of allAmbassadors) set.add(a.location.country);
     return [...set].sort();
-  }, [ambassadors]);
-
-  const filteredAmbassadors = useMemo(
-    () => applyFilters(ambassadors, filters),
-    [ambassadors, filters],
-  );
+  }, [allAmbassadors]);
 
   // When exactly 1 result, auto-open its popup without a manual click
   const autoSelected = useMemo(() => {
@@ -271,6 +296,47 @@ export function AmbassadorMap() {
     }
     setSelected(null);
   }
+
+  function handleFiltersChange(next: AppliedFilters) {
+    setNearby(null);
+    setNearbyError(null);
+    setFilters(next);
+  }
+
+  function handleNearMe() {
+    if (!navigator.geolocation) {
+      setNearbyError("Geolocation isn't supported by your browser.");
+      return;
+    }
+    setNearbyPending(true);
+    setNearbyError(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setNearbyPending(false);
+        setFilters(EMPTY_FILTERS);
+        setNearby({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+      },
+      (error) => {
+        setNearbyPending(false);
+        setNearbyError(
+          error.code === error.PERMISSION_DENIED
+            ? "Location permission denied — enable it to find ambassadors near you."
+            : "Couldn't determine your location. Please try again.",
+        );
+      },
+      { timeout: 10_000 },
+    );
+  }
+
+  function handleClearNearby() {
+    setNearby(null);
+    setNearbyError(null);
+  }
+
+  const optionsReady = !optionsQuery.isPending && !optionsQuery.isError;
 
   return (
     <div className="relative h-full w-full">
@@ -305,43 +371,58 @@ export function AmbassadorMap() {
         <MapFocusController
           filteredAmbassadors={filteredAmbassadors}
           selectedCountries={filters.countries}
-          allAmbassadors={ambassadors}
+          allAmbassadors={allAmbassadors}
         />
+        <NearbyFocusController nearby={nearby} />
       </MapContainer>
-      {!isPending && !isError && (
+      {optionsReady && (
         <>
           <SearchBar
             filters={filters}
-            onChange={setFilters}
+            onChange={handleFiltersChange}
             skills={availableSkills}
             countries={availableCountries}
+            onNearMe={handleNearMe}
+            nearbyActive={nearby !== null}
+            nearbyPending={nearbyPending}
+            onClearNearby={handleClearNearby}
           />
-          <PulseInfoBox count={activeCount} visible={zoom === MIN_ZOOM} />
-          {ambassadors.length > 0 && filteredAmbassadors.length === 0 && (
-            <div
-              role="status"
-              className="pointer-events-none absolute inset-0 z-[500] grid place-items-center px-4"
-            >
-              <div className="pointer-events-auto max-w-sm rounded-2xl bg-white/95 px-6 py-5 text-center shadow-xl ring-1 ring-black/5 backdrop-blur-sm">
-                <p className="text-2xl sm:text-base font-semibold text-wtm-charcoal pb-6">
-                  No ambassadors match your filters
-                </p>
-                <p className="mt-1 text-base sm:text-sm text-wtm-charcoal">
-                  Try removing a filter or broadening your search.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setFilters(EMPTY_FILTERS)}
-                  className="mt-4 rounded-full bg-wtm-blue px-4 py-2 text-base sm:text-sm font-semibold text-white hover:bg-wtm-blue/90"
-                >
-                  Clear all filters
-                </button>
+          <PulseInfoBox
+            count={allAmbassadors.length}
+            visible={zoom === MIN_ZOOM}
+          />
+          {!resultsQuery.isFetching &&
+            filteredAmbassadors.length === 0 && (
+              <div
+                role="status"
+                className="pointer-events-none absolute inset-0 z-[500] grid place-items-center px-4"
+              >
+                <div className="pointer-events-auto max-w-sm rounded-2xl bg-white/95 px-6 py-5 text-center shadow-xl ring-1 ring-black/5 backdrop-blur-sm">
+                  <p className="text-2xl sm:text-base font-semibold text-wtm-charcoal pb-6">
+                    {nearby
+                      ? "No ambassadors found near you"
+                      : "No ambassadors match your filters"}
+                  </p>
+                  <p className="mt-1 text-base sm:text-sm text-wtm-charcoal">
+                    {nearby
+                      ? "Try widening your search area."
+                      : "Try removing a filter or broadening your search."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      nearby ? handleClearNearby() : handleFiltersChange(EMPTY_FILTERS)
+                    }
+                    className="mt-4 rounded-full bg-wtm-blue px-4 py-2 text-base sm:text-sm font-semibold text-white hover:bg-wtm-blue/90"
+                  >
+                    {nearby ? "Clear “Near me”" : "Clear all filters"}
+                  </button>
+                </div>
               </div>
-            </div>
-          )}
+            )}
         </>
       )}
-      {isPending && (
+      {resultsQuery.isPending && (
         <div
           role="status"
           className="pointer-events-none absolute top-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
@@ -349,13 +430,31 @@ export function AmbassadorMap() {
           Loading ambassadors…
         </div>
       )}
-      {isError && (
+      {!resultsQuery.isPending && resultsQuery.isFetching && (
+        <div
+          role="status"
+          className="pointer-events-none absolute bottom-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
+        >
+          Updating…
+        </div>
+      )}
+      {(resultsQuery.isError || optionsQuery.isError) && (
         <div
           role="alert"
           className="pointer-events-none absolute top-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
         >
           Couldn't load ambassadors:{" "}
-          {error instanceof Error ? error.message : "Unknown error"}
+          {(resultsQuery.error ?? optionsQuery.error) instanceof Error
+            ? (resultsQuery.error ?? optionsQuery.error)!.message
+            : "Unknown error"}
+        </div>
+      )}
+      {nearbyError && (
+        <div
+          role="alert"
+          className="absolute top-20 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium text-wtm-charcoal shadow-md"
+        >
+          {nearbyError}
         </div>
       )}
     </div>

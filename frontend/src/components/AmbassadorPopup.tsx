@@ -175,7 +175,7 @@ function SocialButton({ href, label, kind }: SocialButtonProps) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-wtm-charcoal hover:bg-wtm-blue hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wtm-blue"
+      className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-wtm-charcoal hover:bg-[#ccc] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wtm-blue"
     >
       <SocialIcon kind={kind} />
       {SOCIAL_LABELS[kind]}
