@@ -33,6 +33,32 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen --no-dev
 
+      # Add this runner's public IP to the Atlas allowlist as a temporary
+      # entry. `deleteAfterDate` makes Atlas auto-remove it, so there is
+      # nothing to clean up even if a later step fails. Auth is an Atlas
+      # service account (OAuth2 client_credentials).
+      - name: Allowlist runner IP on Atlas (temporary)
+        env:
+          ATLAS_SA_CLIENT_ID: ${{ secrets.ATLAS_SA_CLIENT_ID }}
+          ATLAS_SA_CLIENT_SECRET: ${{ secrets.ATLAS_SA_CLIENT_SECRET }}
+          ATLAS_PROJECT_ID: ${{ secrets.ATLAS_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          IP=$(curl -sf https://api.ipify.org)
+          EXPIRE=$(date -u -d '+1 hour' +%Y-%m-%dT%H:%M:%SZ)
+          echo "Allowlisting $IP until $EXPIRE"
+          TOKEN=$(curl -sf -X POST https://cloud.mongodb.com/api/oauth/token \
+            --user "$ATLAS_SA_CLIENT_ID:$ATLAS_SA_CLIENT_SECRET" \
+            -H 'Accept: application/json' \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            -d 'grant_type=client_credentials' | jq -r .access_token)
+          curl -sf -X POST \
+            "https://cloud.mongodb.com/api/atlas/v2/groups/$ATLAS_PROJECT_ID/accessList" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.atlas.2023-01-01+json" \
+            -H "Content-Type: application/json" \
+            -d "[{\"ipAddress\":\"$IP\",\"comment\":\"gh-actions sync\",\"deleteAfterDate\":\"$EXPIRE\"}]"
+
       - name: Run pipeline
         env:
           ADVOCU_TOKEN_URL: ${{ secrets.ADVOCU_TOKEN_URL }}
