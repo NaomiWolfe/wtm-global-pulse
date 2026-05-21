@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 3 * * *"   # 03:00 UTC daily (SPEC §8)
   workflow_dispatch:
+  # TEMPORARY — lets the workflow be tested on the test-app branch.
+  # schedule/workflow_dispatch only run from the default branch (main);
+  # a push trigger runs from the pushed branch. Remove before merging to main.
+  push:
+    branches: [test-app]
 
 concurrency:
   group: pipeline-sync
@@ -26,7 +31,7 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv sync --frozen
+        run: uv sync --frozen --no-dev
 
       - name: Run pipeline
         env:
