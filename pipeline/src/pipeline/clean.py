@@ -31,11 +31,15 @@ def clean_member(member: Member) -> Ambassador | None:
         logger.warning("skipping member userId=%s — empty name", member.userId)
         return None
 
+    avatar = _normalise_url(member.avatar)
+    if avatar:
+        avatar = avatar.replace("=s96-c", "=s500")
+
     return Ambassador(
         id=member.userId,
         name=name,
         email=data.email,
-        photo_url=_normalise_url(member.avatar),
+        photo_url=avatar,
         bio=_extract_bio(data.bio_plain_text, data.bio),
         location=Location(city=data.city, country=data.country, coordinates=None),
         expertise=_dedupe_preserve_order(data.technicalSkills),
