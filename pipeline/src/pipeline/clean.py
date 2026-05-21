@@ -22,7 +22,7 @@ def clean_member(member: Member) -> Ambassador | None:
     ``Member`` reaches here, it is well-formed.
     """
     if member.is_offboarded:
-        logger.info("skipping offboarded member userId=%s", member.userId)
+        logger.debug("skipping offboarded member userId=%s", member.userId)
         return None
 
     data = member.data
