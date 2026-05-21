@@ -1,6 +1,8 @@
 from functools import lru_cache
+from typing import Annotated
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -14,7 +16,16 @@ class Settings(BaseSettings):
     mongodb_db: str = "wtm_pulse"
     mongodb_ambassadors_collection: str = "ambassadors"
 
-    cors_origins: list[str] = ["http://localhost:5173"]
+    # `NoDecode` stops pydantic-settings from JSON-parsing the env value, so
+    # CORS_ORIGINS can be a plain comma-separated string of origins.
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
 
 
 @lru_cache(maxsize=1)
