@@ -1,12 +1,3 @@
-"""API response models.
-
-``AmbassadorOut`` deliberately omits ``email`` — the Mongo document stores it,
-but it is PII and must never reach a public API response. Declaring it absent
-here (and via ``response_model``) is the type-level enforcement of that rule.
-"""
-
-from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -32,6 +23,7 @@ class AmbassadorOut(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
+    id: str = Field(alias="_id")
     name: str
     photo_url: str | None = None
     bio: str = ""

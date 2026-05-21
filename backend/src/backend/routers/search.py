@@ -16,7 +16,9 @@ async def search_ambassadors(
     expertise: Annotated[
         str | None, Query(description="Comma-separated expertise tags")
     ] = None,
-    country: Annotated[str | None, Query()] = None,
+    country: Annotated[
+        str | None, Query(description="Comma-separated country names")
+    ] = None,
     city: Annotated[str | None, Query()] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
