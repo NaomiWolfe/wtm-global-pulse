@@ -30,7 +30,11 @@ def clean_member(member: Member) -> Ambassador | None:
     if not name:
         logger.warning("skipping member userId=%s — empty name", member.userId)
         return None
-    avatar = _normalise_url(member.avatar).replace("=s96-c", "=s500")
+
+    avatar = _normalise_url(member.avatar)
+    if avatar:
+        avatar = avatar.replace("=s96-c", "=s500")
+
     return Ambassador(
         id=member.userId,
         name=name,
