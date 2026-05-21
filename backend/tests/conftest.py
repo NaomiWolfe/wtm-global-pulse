@@ -47,6 +47,7 @@ class FakeCollection:
         projection: dict[str, int] | None = None,
         skip: int = 0,
         limit: int = 0,
+        sort: list[tuple[str, int]] | None = None,
     ) -> FakeCursor:
         page = self.docs[skip:]
         if limit:

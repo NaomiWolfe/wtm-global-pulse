@@ -1,14 +1,13 @@
 from backend.queries import build_filters, build_nearby_filter
 
 
-def test_build_filters_default_is_active_only():
-    assert build_filters() == {"is_active": True}
+def test_build_filters_default_is_empty():
+    assert build_filters() == {}
 
 
 def test_build_filters_q_adds_text_search():
     f = build_filters(q="cloud native")
     assert f["$text"] == {"$search": "cloud native"}
-    assert f["is_active"] is True
 
 
 def test_build_filters_expertise_splits_and_strips():
@@ -21,15 +20,29 @@ def test_build_filters_expertise_all_blank_is_omitted():
     assert "expertise" not in f
 
 
-def test_build_filters_country_and_city():
-    f = build_filters(country="Nigeria", city="Lagos")
-    assert f["location.country"] == "Nigeria"
+def test_build_filters_country_uses_in_operator():
+    f = build_filters(country="Nigeria")
+    assert f["location.country"] == {"$in": ["Nigeria"]}
+
+
+def test_build_filters_country_splits_and_strips():
+    f = build_filters(country=" Nigeria , Kenya ,, ")
+    assert f["location.country"] == {"$in": ["Nigeria", "Kenya"]}
+
+
+def test_build_filters_country_all_blank_is_omitted():
+    f = build_filters(country="  ,  , ")
+    assert "location.country" not in f
+
+
+def test_build_filters_city():
+    f = build_filters(city="Lagos")
     assert f["location.city"] == "Lagos"
 
 
 def test_build_filters_all_combined():
     f = build_filters(q="ai", expertise="Cloud", country="Kenya", city="Nairobi")
-    assert set(f) == {"is_active", "$text", "expertise", "location.country", "location.city"}
+    assert set(f) == {"$text", "expertise", "location.country", "location.city"}
 
 
 def test_build_nearby_filter_uses_lng_lat_order():
@@ -37,7 +50,6 @@ def test_build_nearby_filter_uses_lng_lat_order():
     point = f["location.coordinates"]["$near"]["$geometry"]
     # GeoJSON order is [lng, lat] — NOT [lat, lng]
     assert point["coordinates"] == [3.3792, 6.5244]
-    assert f["is_active"] is True
 
 
 def test_build_nearby_filter_converts_km_to_metres():
