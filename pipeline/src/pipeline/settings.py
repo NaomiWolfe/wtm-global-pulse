@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     mongodb_geocode_cache_collection: str = "geocode_cache"
     mongodb_raw_members_collection: str = "raw_members"
 
+    store_raw_payloads: bool = True
+
     nominatim_user_agent: str = (
         "wtm-global-pulse/0.1 (https://github.com/wtm/wtm-global-pulse)"
     )

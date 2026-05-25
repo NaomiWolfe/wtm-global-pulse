@@ -112,10 +112,13 @@ def _cleaned(
         settings: Settings,
         stats: RunStats,
 ) -> Iterator[Ambassador]:
-    """Stash raw payloads, then yield only the cleanable members."""
+    """Stash raw payloads (if enabled), then yield only the cleanable members."""
     for member in members:
         stats.fetched += 1
-        upsert_raw_member(db, settings.mongodb_raw_members_collection, member.model_dump())
+        if settings.store_raw_payloads:
+            upsert_raw_member(
+                db, settings.mongodb_raw_members_collection, member.model_dump()
+            )
         ambassador = clean_member(member)
         if ambassador is None:
             stats.skipped_clean += 1
