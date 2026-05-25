@@ -438,17 +438,18 @@ export function AmbassadorMap() {
           Updating…
         </div>
       )}
-      {(resultsQuery.isError || optionsQuery.isError) && (
-        <div
-          role="alert"
-          className="pointer-events-none absolute top-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
-        >
-          Couldn't load ambassadors:{" "}
-          {(resultsQuery.error ?? optionsQuery.error) instanceof Error
-            ? (resultsQuery.error ?? optionsQuery.error)!.message
-            : "Unknown error"}
-        </div>
-      )}
+      {(resultsQuery.isError || optionsQuery.isError) && (() => {
+        const err = resultsQuery.error ?? optionsQuery.error;
+        return (
+          <div
+            role="alert"
+            className="pointer-events-none absolute top-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
+          >
+            Couldn't load ambassadors:{" "}
+            {err instanceof Error ? err.message : "Unknown error"}
+          </div>
+        );
+      })()}
       {nearbyError && (
         <div
           role="alert"
