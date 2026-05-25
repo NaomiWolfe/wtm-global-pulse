@@ -9,7 +9,7 @@ import App from './App.tsx'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60_000,
+      staleTime: 60 * 60_000,
       refetchOnWindowFocus: false,
     },
   },

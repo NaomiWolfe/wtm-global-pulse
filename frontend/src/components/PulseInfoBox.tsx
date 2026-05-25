@@ -19,7 +19,7 @@ export function PulseInfoBox({ count, visible }: PulseInfoBoxProps) {
           {count.toLocaleString()}
         </p>
         <p className="mt-1 text-lg sm:text-sm font-medium text-wtm-charcoal">
-          Ambassadors Global
+           Global WTM Ambassadors
         </p>
       </div>
     </div>
