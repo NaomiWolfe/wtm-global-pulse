@@ -34,10 +34,11 @@ jobs:
         run: uv sync --frozen --no-dev
 
       # Add this runner's public IP to the Atlas allowlist as a temporary
-      # entry. `deleteAfterDate` makes Atlas auto-remove it, so there is
-      # nothing to clean up even if a later step fails. Auth is an Atlas
+      # entry. `deleteAfterDate` is the fail-safe; the cleanup step below
+      # removes it explicitly so the allowlist stays tidy. Auth is an Atlas
       # service account (OAuth2 client_credentials).
       - name: Allowlist runner IP on Atlas (temporary)
+        id: allowlist
         env:
           ATLAS_SA_CLIENT_ID: ${{ secrets.ATLAS_SA_CLIENT_ID }}
           ATLAS_SA_CLIENT_SECRET: ${{ secrets.ATLAS_SA_CLIENT_SECRET }}
@@ -58,6 +59,7 @@ jobs:
             -H "Accept: application/vnd.atlas.2023-01-01+json" \
             -H "Content-Type: application/json" \
             -d "[{\"ipAddress\":\"$IP\",\"comment\":\"gh-actions sync\",\"deleteAfterDate\":\"$EXPIRE\"}]"
+          echo "ip=$IP" >> "$GITHUB_OUTPUT"
 
       - name: Run pipeline
         env:
@@ -66,3 +68,31 @@ jobs:
           ADVOCU_CLIENT_SECRET: ${{ secrets.ADVOCU_CLIENT_SECRET }}
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
         run: uv run pipeline
+
+      # Explicit cleanup; `deleteAfterDate` still backs us up if this step
+      # is skipped (e.g. workflow cancelled before allowlist completed).
+      - name: Remove runner IP from Atlas allowlist
+        if: always() && steps.allowlist.outputs.ip != ''
+        env:
+          ATLAS_SA_CLIENT_ID: ${{ secrets.ATLAS_SA_CLIENT_ID }}
+          ATLAS_SA_CLIENT_SECRET: ${{ secrets.ATLAS_SA_CLIENT_SECRET }}
+          ATLAS_PROJECT_ID: ${{ secrets.ATLAS_PROJECT_ID }}
+          IP: ${{ steps.allowlist.outputs.ip }}
+        run: |
+          set -euo pipefail
+          echo "Removing $IP from accessList"
+          TOKEN=$(curl -sf -X POST https://cloud.mongodb.com/api/oauth/token \
+            --user "$ATLAS_SA_CLIENT_ID:$ATLAS_SA_CLIENT_SECRET" \
+            -H 'Accept: application/json' \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            -d 'grant_type=client_credentials' | jq -r .access_token)
+          HTTP_CODE=$(curl -sS -o /tmp/atlas-delete.txt -w "%{http_code}" \
+            -X DELETE \
+            "https://cloud.mongodb.com/api/atlas/v2/groups/$ATLAS_PROJECT_ID/accessList/$IP" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Accept: application/vnd.atlas.2023-01-01+json")
+          echo "Atlas DELETE returned $HTTP_CODE"
+          case "$HTTP_CODE" in
+            2*|404) ;;
+            *) cat /tmp/atlas-delete.txt; exit 1 ;;
+          esac

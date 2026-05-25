@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, Protocol, cast
 
+from geopy.exc import GeocoderError
 from geopy.extra.rate_limiter import RateLimiter
 from geopy.geocoders import Nominatim
 from pymongo.database import Database
@@ -59,8 +60,10 @@ class Geocoder:
                     return coords
 
                 logger.info("nominatim miss for %r", query)
-            except Exception as exc:
-                logger.warning("nominatim error for %r: %s", query, exc)
+            except GeocoderError as exc:
+                logger.warning(
+                    "nominatim error for %r: %s: %s", query, type(exc).__name__, exc
+                )
 
         return None
 

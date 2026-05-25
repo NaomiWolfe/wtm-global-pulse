@@ -23,6 +23,11 @@ from .sources.advocu import Member, iter_member_profiles
 
 logger = logging.getLogger(__name__)
 
+# Fallback coordinate for ambassadors whose city+country didn't resolve via Nominatim.
+# Null Island ([0, 0], GeoJSON lng/lat order), clearly off-the-map so unresolved
+# records are spottable, while still being a valid 2dsphere-indexable point.
+DEFAULT_COORDINATES: list[float] = [0.0, 0.0]
+
 
 @dataclass
 class RunStats:
@@ -89,6 +94,13 @@ def _run(settings: Settings) -> None:
                 seen_ids.add(ambassador.id)
                 stats.upserted += 1
 
+            if not seen_ids:
+                logger.error(
+                    "0 ambassadors survived fetch+clean; refusing to prune "
+                    "(would wipe the collection); inspect the upstream response"
+                )
+                return
+
             stats.deleted = delete_missing(
                 db, settings.mongodb_ambassadors_collection, seen_ids
             )
@@ -100,10 +112,13 @@ def _cleaned(
         settings: Settings,
         stats: RunStats,
 ) -> Iterator[Ambassador]:
-    """Stash raw payloads, then yield only the cleanable members."""
+    """Stash raw payloads (if enabled), then yield only the cleanable members."""
     for member in members:
         stats.fetched += 1
-        upsert_raw_member(db, settings.mongodb_raw_members_collection, member.model_dump())
+        if settings.store_raw_payloads:
+            upsert_raw_member(
+                db, settings.mongodb_raw_members_collection, member.model_dump()
+            )
         ambassador = clean_member(member)
         if ambassador is None:
             stats.skipped_clean += 1
@@ -116,17 +131,17 @@ def _located(
         geocoder: Geocoder,
         stats: RunStats,
 ) -> Iterator[Ambassador]:
-    """Yield ambassadors whose city+country resolved to coordinates."""
+    """Attach coordinates, falling back to DEFAULT_COORDINATES on geocode miss."""
     for ambassador in ambassadors:
         coords = geocoder(ambassador.location.city, ambassador.location.country)
         if coords is None:
             stats.skipped_geocode += 1
             logger.warning(
-                "no coordinates for userId=%s (%s, %s) — skipping upsert",
+                "no coordinates for userId=%s (%s, %s) — using DEFAULT_COORDINATES",
                 ambassador.id,
                 ambassador.location.city,
                 ambassador.location.country,
             )
-            continue
+            coords = DEFAULT_COORDINATES
         ambassador.location.coordinates = Coordinates(coordinates=coords)
         yield ambassador
