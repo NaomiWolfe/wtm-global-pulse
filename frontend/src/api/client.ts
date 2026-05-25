@@ -6,6 +6,7 @@ const API_BASE_URL = (
 ).replace(/\/$/, "");
 
 const PAGE_LIMIT = 100;
+const MAX_PAGES = 100;
 
 interface RawAmbassador {
   _id: string;
@@ -85,7 +86,7 @@ export async function searchAmbassadors(
   let page = 1;
   let total = Infinity;
 
-  while (collected.length < total) {
+  while (collected.length < total && page <= MAX_PAGES) {
     const params = new URLSearchParams(base);
     params.set("page", String(page));
     params.set("limit", String(PAGE_LIMIT));
