@@ -89,6 +89,13 @@ def _run(settings: Settings) -> None:
                 seen_ids.add(ambassador.id)
                 stats.upserted += 1
 
+            if not seen_ids:
+                logger.error(
+                    "0 ambassadors survived fetch+clean+geocode; refusing to prune "
+                    "(would wipe the collection); inspect the upstream response"
+                )
+                return
+
             stats.deleted = delete_missing(
                 db, settings.mongodb_ambassadors_collection, seen_ids
             )
