@@ -49,7 +49,7 @@ html, body, #root {
   width: auto !important;
 }
 
-.leaflet-container .wtm-popup-leaflet  a.leaflet-popup-close-button {
+.leaflet-container .wtm-popup-leaflet a.leaflet-popup-close-button {
   @apply rounded-full p-1 w-8 h-8;
   top: 1rem;
   right: 1rem;
