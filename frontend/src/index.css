@@ -1,6 +1,116 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Poppins", system-ui, sans-serif;
+
+  --color-wtm-pink: #ec0089;
+  --color-wtm-blue: #0076cf;
+  --color-wtm-sky: #5bc2e7;
+  --color-wtm-seafoam: #1ce9b6;
+  --color-wtm-jade: #00bfa5;
+  --color-wtm-charcoal: #666666;
+  --color-wtm-black: #000000;
+}
+
 html, body, #root {
   height: 100%;
   margin: 0;
+  font-family: var(--font-sans);
+}
+
+.wtm-brand-gradient {
+  background: linear-gradient(
+    135deg,
+    var(--color-wtm-blue) 0%,
+    var(--color-wtm-sky) 50%,
+    var(--color-wtm-jade) 100%
+  );
+}
+
+.leaflet-container {
+  background: #D4DADC !important;
+}
+
+/* Sit below the popup pane (z-700) and the PulseInfoBox (z-[500]) so they
+   visually layer on top of the zoom buttons. */
+.leaflet-bottom.leaflet-right {
+  z-index: 400;
+}
+
+.wtm-popup-leaflet .leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+.wtm-popup-leaflet .leaflet-popup-content {
+  margin: 0;
+  width: auto !important;
+}
+
+.leaflet-container .wtm-popup-leaflet a.leaflet-popup-close-button {
+  @apply rounded-full p-1 w-8 h-8;
+  top: 1rem;
+  right: 1rem;
+  background: var(--color-wtm-charcoal);
+  color: var(--color-white);
+  font-size: 22px;
+  z-index: 10;
+}
+
+.wtm-popup-leaflet .leaflet-popup-tip {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+.wtm-popup-leaflet .leaflet-popup-content p {
+  margin: 0;
+}
+
+/* sr-only: keep content reachable by AT but hidden visually.
+   Defined here so Leaflet HTML template strings can use the class. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.wtm-marker-icon {
+  background: none !important;
+  border: none !important;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
+}
+
+.wtm-cluster-icon div {
+  /* #1a1a1a on jade (#00bfa5) = 8.1:1 — passes SC 1.4.3 */
+  background: var(--color-wtm-jade);
+  color: #1a1a1a;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+
+/* Focus indicators for Leaflet zoom + attribution controls (SC 2.4.7) */
+.leaflet-control-zoom a:focus-visible,
+.leaflet-control-attribution a:focus-visible {
+  outline: 2px solid var(--color-wtm-blue);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Attribution links: underline so they're distinguishable without colour (SC 1.4.1) */
+.leaflet-control-attribution a {
+  text-decoration: underline;
 }
