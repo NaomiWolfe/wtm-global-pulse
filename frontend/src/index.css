@@ -10,6 +10,25 @@
   --color-wtm-jade: #00bfa5;
   --color-wtm-charcoal: #666666;
   --color-wtm-black: #000000;
+
+  --radius-pill: 9999px;
+  --radius-card: 1rem;
+  --radius-sheet: 1.5rem;
+
+  --z-index-map-control: 400;
+  --z-index-overlay: 500;
+  --z-index-overlay-elevated: 600;
+  --z-index-popup: 700;
+  --z-index-modal: 1100;
+
+  --shadow-popup: 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-wtm-blue);
+    outline-offset: 2px;
+  }
 }
 
 html, body, #root {
@@ -31,17 +50,17 @@ html, body, #root {
   background: #D4DADC !important;
 }
 
-/* Sit below the popup pane (z-700) and the PulseInfoBox (z-[500]) so they
+/* Sit below the popup pane and the PulseInfoBox so they
    visually layer on top of the zoom buttons. */
 .leaflet-bottom.leaflet-right {
-  z-index: 400;
+  z-index: var(--z-index-map-control);
 }
 
 .wtm-popup-leaflet .leaflet-popup-content-wrapper {
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   padding: 0;
   overflow: hidden;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-popup);
 }
 
 .wtm-popup-leaflet .leaflet-popup-content {
@@ -60,7 +79,7 @@ html, body, #root {
 }
 
 .wtm-popup-leaflet .leaflet-popup-tip {
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--shadow-popup);
 }
 
 .wtm-popup-leaflet .leaflet-popup-content p {
