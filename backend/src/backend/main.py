@@ -10,15 +10,15 @@ from pymongo import AsyncMongoClient
 from .routers import ambassadors, nearby, search
 from .settings import get_settings
 
+_settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(the_app: FastAPI) -> AsyncIterator[None]:
     """Open one ``AsyncMongoClient`` for the app's lifetime, close it on shutdown."""
-    settings = get_settings()
-    client: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(settings.mongodb_uri, tls=True, tlsCAFile=certifi.where())
+    client: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(_settings.mongodb_uri, tls=True, tlsCAFile=certifi.where())
     the_app.state.mongo_client = client
-    the_app.state.ambassadors = client[settings.mongodb_db][
-        settings.mongodb_ambassadors_collection
+    the_app.state.ambassadors = client[_settings.mongodb_db][
+        _settings.mongodb_ambassadors_collection
     ]
     try:
         yield
@@ -30,7 +30,7 @@ app = FastAPI(title="WTM Global Pulse API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=get_settings().cors_origins,
+    allow_origins=_settings.cors_origins,
     allow_methods=["GET"],
     allow_headers=["*"],
 )

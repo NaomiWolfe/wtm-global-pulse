@@ -1,9 +1,11 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class Coordinates(BaseModel):
-    type: str = "Point"
-    coordinates: list[float]  # [lng, lat] — GeoJSON order
+    type: Literal["Point"] = "Point"
+    coordinates: tuple[float, float]  # [lng, lat] — GeoJSON order
 
 
 class Location(BaseModel):

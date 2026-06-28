@@ -47,4 +47,4 @@ uv run ruff check       # lint
 
 - `email` is PII — it lives in MongoDB but is never exposed by any endpoint.
 - Coordinates are GeoJSON `[lng, lat]`, not `[lat, lng]`.
-- `/search` needs the `name_bio_text` index and `/nearby` needs `loc_2dsphere` — both created by the pipeline. Unit tests mock the DB and do not exercise `$text`/`$near` semantics.
+- `/search` does a case-insensitive substring (`$regex`) match on name/bio so partial typeahead input matches — no text index required. `/nearby` needs the `loc_2dsphere` index created by the pipeline. Unit tests mock the DB and do not exercise `$regex`/`$near` semantics.
