@@ -36,6 +36,7 @@ class RunStats:
     skipped_clean: int = 0
     skipped_geocode: int = 0
     deleted: int = 0
+    succeeded: bool = False
 
 
 @contextmanager
