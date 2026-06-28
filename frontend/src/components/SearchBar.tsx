@@ -21,6 +21,7 @@ import {
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Sheet } from "../ui/Sheet";
+import { Popover } from "../ui/Popover";
 import type { AppliedFilters } from "../lib/filterAmbassadors";
 
 interface SearchBarProps {
@@ -72,27 +73,6 @@ export function SearchBar({
     return () => clearTimeout(id);
   }, [localQ, filters, onChange]);
 
-  useEffect(() => {
-    if (!openDropdown) return;
-
-    function handleDocClick(event: globalThis.MouseEvent) {
-      const container = containerRef.current;
-      if (container && !container.contains(event.target as Node)) {
-        setOpenDropdown(null);
-      }
-    }
-    function handleDocKey(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape") setOpenDropdown(null);
-    }
-
-    document.addEventListener("mousedown", handleDocClick);
-    document.addEventListener("keydown", handleDocKey);
-    return () => {
-      document.removeEventListener("mousedown", handleDocClick);
-      document.removeEventListener("keydown", handleDocKey);
-    };
-  }, [openDropdown]);
-
   const filteredCountries = useMemo(() => {
     const q = regionSearch.trim().toLowerCase();
     if (!q) return countries;
@@ -114,13 +94,13 @@ export function SearchBar({
     }
   }
 
-  function toggleSkillsDropdown() {
-    setOpenDropdown((d) => (d === "skills" ? null : "skills"));
+  function setSkillsOpen(open: boolean) {
+    setOpenDropdown(open ? "skills" : null);
   }
 
-  function toggleRegionDropdown() {
-    setRegionSearch("");
-    setOpenDropdown((d) => (d === "region" ? null : "region"));
+  function setRegionOpen(open: boolean) {
+    if (open) setRegionSearch("");
+    setOpenDropdown(open ? "region" : null);
   }
 
   function toggleSkill(skill: string) {
@@ -199,38 +179,34 @@ export function SearchBar({
 
           <DropdownTrigger
             label={skillsLabel}
-            isOpen={openDropdown === "skills"}
+            open={openDropdown === "skills"}
             isActive={skillsCount > 0}
-            onToggle={toggleSkillsDropdown}
+            onOpenChange={setSkillsOpen}
             onClear={clearSkills}
             clearLabel="Clear skills filter"
           >
-            {openDropdown === "skills" && (
-              <SkillsPanel
-                skills={skills}
-                selected={filters.skills}
-                onToggle={toggleSkill}
-              />
-            )}
+            <SkillsPanel
+              skills={skills}
+              selected={filters.skills}
+              onToggle={toggleSkill}
+            />
           </DropdownTrigger>
 
           <DropdownTrigger
             label={regionLabel}
-            isOpen={openDropdown === "region"}
+            open={openDropdown === "region"}
             isActive={countriesCount > 0}
-            onToggle={toggleRegionDropdown}
+            onOpenChange={setRegionOpen}
             onClear={clearCountries}
             clearLabel="Clear region filter"
           >
-            {openDropdown === "region" && (
-              <RegionPanel
-                countries={filteredCountries}
-                selected={filters.countries}
-                search={regionSearch}
-                onSearchChange={handleRegionSearchChange}
-                onToggle={toggleCountry}
-              />
-            )}
+            <RegionPanel
+              countries={filteredCountries}
+              selected={filters.countries}
+              search={regionSearch}
+              onSearchChange={handleRegionSearchChange}
+              onToggle={toggleCountry}
+            />
           </DropdownTrigger>
         </div>
       </form>
@@ -295,9 +271,9 @@ function NearMeButton({ active, pending, onActivate, onClear }: NearMeButtonProp
 
 interface DropdownTriggerProps {
   label: string;
-  isOpen: boolean;
+  open: boolean;
   isActive: boolean;
-  onToggle: () => void;
+  onOpenChange: (open: boolean) => void;
   onClear: (event: MouseEvent<HTMLButtonElement>) => void;
   clearLabel: string;
   children: React.ReactNode;
@@ -305,20 +281,26 @@ interface DropdownTriggerProps {
 
 function DropdownTrigger({
   label,
-  isOpen,
+  open,
   isActive,
-  onToggle,
+  onOpenChange,
   onClear,
   clearLabel,
   children,
 }: DropdownTriggerProps) {
+  const triggerRef = useRef<HTMLDivElement>(null);
   return (
     <div className="relative">
       <div
+        ref={triggerRef}
         className="flex items-center rounded-full data-[open=true]:bg-neutral-100"
-        data-open={isOpen}
+        data-open={open}
       >
-        <Button onClick={onToggle} aria-haspopup="true" aria-expanded={isOpen}>
+        <Button
+          onClick={() => onOpenChange(!open)}
+          aria-haspopup="true"
+          aria-expanded={open}
+        >
           <span className="max-w-40 truncate">{label}</span>
           {!isActive && <ChevronDownIcon className="size-4" />}
         </Button>
@@ -334,7 +316,9 @@ function DropdownTrigger({
           </Button>
         )}
       </div>
-      {children}
+      <Popover open={open} onOpenChange={onOpenChange} anchorRef={triggerRef}>
+        {children}
+      </Popover>
     </div>
   );
 }
