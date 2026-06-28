@@ -43,13 +43,17 @@ def pipeline_run_stats() -> Iterator[RunStats]:
     """Time the run and log the summary, even when the body raises."""
     stats = RunStats()
     started = time.monotonic()
+    stats.succeeded = False
     try:
         yield stats
+        stats.succeeded = True
     finally:
+        status = "complete" if stats.succeeded else "failed"
         duration = time.monotonic() - started
         logger.info(
-            "pipeline complete in %.1fs: fetched=%d upserted=%d "
+            "pipeline %s in %.1fs: fetched=%d upserted=%d "
             "skipped_clean=%d skipped_geocode=%d deleted=%d",
+            status,
             duration,
             stats.fetched,
             stats.upserted,
@@ -65,6 +69,10 @@ def main() -> None:
         level=settings.log_level,
         format="%(asctime)s %(levelname)s %(name)s — %(message)s",
     )
+    # geopy's RateLimiter logs every transient Nominatim timeout as a WARNING with a
+    # full traceback before retrying/swallowing it. These are handled (see geocode.py)
+    # and just noise, so quiet them to ERROR.
+    logging.getLogger("geopy").setLevel(logging.ERROR)
     try:
         _run(settings)
     except Exception:

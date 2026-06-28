@@ -176,7 +176,11 @@ class AdvocuClient:
         response.raise_for_status()
         payload = response.json()
         logger.info("obtained advocu access token (expires in %ss)", payload.get("expires_in", "?"))
-        return cast(str, payload["access_token"])
+
+        token = payload.get("access_token")
+        if not token:
+            raise RuntimeError(f"OAuth response missing access_token: {payload}")
+        return cast(str, token)
 
     def _reauth(self) -> None:
         """Fetch a fresh access token and swap it into the live client's headers.

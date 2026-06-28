@@ -45,15 +45,15 @@ jobs:
           ATLAS_PROJECT_ID: ${{ secrets.ATLAS_PROJECT_ID }}
         run: |
           set -euo pipefail
-          IP=$(curl -sf https://api.ipify.org)
+          IP=$(curl -sf --connect-timeout 10 --max-time 30 --retry 3 https://api.ipify.org)
           EXPIRE=$(date -u -d '+1 hour' +%Y-%m-%dT%H:%M:%SZ)
           echo "Allowlisting $IP until $EXPIRE"
-          TOKEN=$(curl -sf -X POST https://cloud.mongodb.com/api/oauth/token \
+          TOKEN=$(curl -sf --connect-timeout 10 --max-time 30 --retry 3 -X POST https://cloud.mongodb.com/api/oauth/token \
             --user "$ATLAS_SA_CLIENT_ID:$ATLAS_SA_CLIENT_SECRET" \
             -H 'Accept: application/json' \
             -H 'Content-Type: application/x-www-form-urlencoded' \
             -d 'grant_type=client_credentials' | jq -r .access_token)
-          curl -sf -X POST \
+          curl -sf --connect-timeout 10 --max-time 30 --retry 3 -X POST \
             "https://cloud.mongodb.com/api/atlas/v2/groups/$ATLAS_PROJECT_ID/accessList" \
             -H "Authorization: Bearer $TOKEN" \
             -H "Accept: application/vnd.atlas.2023-01-01+json" \
@@ -81,12 +81,12 @@ jobs:
         run: |
           set -euo pipefail
           echo "Removing $IP from accessList"
-          TOKEN=$(curl -sf -X POST https://cloud.mongodb.com/api/oauth/token \
+          TOKEN=$(curl -sf --connect-timeout 10 --max-time 30 --retry 3 -X POST https://cloud.mongodb.com/api/oauth/token \
             --user "$ATLAS_SA_CLIENT_ID:$ATLAS_SA_CLIENT_SECRET" \
             -H 'Accept: application/json' \
             -H 'Content-Type: application/x-www-form-urlencoded' \
             -d 'grant_type=client_credentials' | jq -r .access_token)
-          HTTP_CODE=$(curl -sS -o /tmp/atlas-delete.txt -w "%{http_code}" \
+          HTTP_CODE=$(curl -sS --connect-timeout 10 --max-time 30 --retry 3 -o /tmp/atlas-delete.txt -w "%{http_code}" \
             -X DELETE \
             "https://cloud.mongodb.com/api/atlas/v2/groups/$ATLAS_PROJECT_ID/accessList/$IP" \
             -H "Authorization: Bearer $TOKEN" \
