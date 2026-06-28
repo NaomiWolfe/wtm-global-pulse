@@ -20,6 +20,16 @@ def test_list_returns_page_envelope(make_client):
     assert [item["_id"] for item in body["items"]] == ["a-1", "a-2"]
 
 
+def test_list_sorts_by_name(make_client):
+    client = make_client([
+        ambassador_doc("a-1", name="Carol"),
+        ambassador_doc("a-2", name="Alice"),
+        ambassador_doc("a-3", name="Bob"),
+    ])
+    body = client.get("/ambassadors").json()
+    assert [item["name"] for item in body["items"]] == ["Alice", "Bob", "Carol"]
+
+
 def test_list_pagination_applies_skip_and_limit(make_client):
     docs = [ambassador_doc(f"a-{i}") for i in range(5)]
     client = make_client(docs)

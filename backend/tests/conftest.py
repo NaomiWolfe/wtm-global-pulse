@@ -1,9 +1,10 @@
 """Test fixtures.
 
 Unit tests never touch a real database. ``FakeCollection`` stands in for the
-Mongo collection: it applies pagination (`skip`/`limit`) so the page-wrapper
-maths can be checked, but it does NOT interpret Mongo filter operators —
-`$text` / `$near` semantics are an integration concern, out of unit scope.
+Mongo collection: it applies pagination (`skip`/`limit`) and `sort` so the
+page-wrapper maths and ordering can be checked, but it does NOT interpret Mongo
+filter operators — `$regex` / `$near` semantics are an integration concern, out
+of unit scope.
 
 The fake deliberately ignores the `email` projection and returns documents
 with `email` intact, so router tests genuinely prove that `AmbassadorOut` /
@@ -49,7 +50,11 @@ class FakeCollection:
         limit: int = 0,
         sort: list[tuple[str, int]] | None = None,
     ) -> FakeCursor:
-        page = self.docs[skip:]
+        docs = list(self.docs)
+        if sort:
+            for field, direction in reversed(sort):
+                docs.sort(key=lambda d, f=field: d.get(f), reverse=direction < 0)
+        page = docs[skip:]
         if limit:
             page = page[:limit]
         return FakeCursor(page)
