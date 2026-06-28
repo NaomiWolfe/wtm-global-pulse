@@ -20,6 +20,7 @@ import {
 } from "../ui/icons";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
+import { Sheet } from "../ui/Sheet";
 import type { AppliedFilters } from "../lib/filterAmbassadors";
 
 interface SearchBarProps {
@@ -442,24 +443,6 @@ function FilterModal({
 
   const activeCount = filters.skills.length + filters.countries.length;
 
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, []);
-
-  useEffect(() => {
-    function handleKey(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [onClose]);
-
   function toggleSkill(skill: string) {
     const next = filters.skills.includes(skill)
       ? filters.skills.filter((s) => s !== skill)
@@ -478,138 +461,124 @@ function FilterModal({
     onChange({ ...filters, skills: [], countries: [] });
   }
 
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Filters"
-      className="fixed inset-0 z-modal flex flex-col justify-end"
-    >
-      <button
-        type="button"
-        aria-label="Close filters"
-        onClick={onClose}
-        className="absolute inset-0 bg-black/40"
-      />
-      <div className="relative flex h-[85vh] flex-col rounded-t-sheet bg-white shadow-2xl">
-        <div className="flex justify-center pt-3 pb-1">
-          <div className="h-1 w-10 rounded-full bg-neutral-300" />
-        </div>
-        <div className="flex items-center justify-between border-b border-neutral-100 px-5 pb-3">
-          <h2 className="text-base font-semibold text-wtm-charcoal">Filters</h2>
-          <div className="flex items-center gap-3">
-            {activeCount > 0 && (
-              <button
-                type="button"
-                onClick={clearAll}
-                className="text-sm font-medium text-wtm-blue"
-              >
-                Clear all
-              </button>
-            )}
-            <Button
-              variant="ghost"
-              size="icon-md"
-              onClick={onClose}
-              aria-label="Close"
+  return (
+    <Sheet ariaLabel="Filters" onClose={onClose} className="h-[85vh] flex flex-col">
+      <div className="flex justify-center pt-3 pb-1">
+        <div className="h-1 w-10 rounded-full bg-neutral-300" />
+      </div>
+      <div className="flex items-center justify-between border-b border-neutral-100 px-5 pb-3">
+        <h2 className="text-base font-semibold text-wtm-charcoal">Filters</h2>
+        <div className="flex items-center gap-3">
+          {activeCount > 0 && (
+            <button
+              type="button"
+              onClick={clearAll}
+              className="text-sm font-medium text-wtm-blue"
             >
-              <CloseIcon className="size-4" />
-            </Button>
-          </div>
-        </div>
-        <div role="tablist" className="flex border-b border-neutral-100 px-2">
-          <FilterTab
-            label="Skills"
-            count={filters.skills.length}
-            isActive={activeTab === "skills"}
-            onClick={() => setActiveTab("skills")}
-          />
-          <FilterTab
-            label="Region"
-            count={filters.countries.length}
-            isActive={activeTab === "region"}
-            onClick={() => setActiveTab("region")}
-          />
-        </div>
-        {activeTab === "skills" ? (
-          <div
-            role="tabpanel"
-            className="flex-1 overflow-y-auto overscroll-contain px-5 py-4"
-          >
-            <div className="grid grid-cols-2 gap-2">
-              {skills.map((skill) => {
-                const checked = filters.skills.includes(skill);
-                return (
-                  <label
-                    key={skill}
-                    data-checked={checked}
-                    className="flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm text-wtm-charcoal data-[checked=true]:border-wtm-blue data-[checked=true]:bg-wtm-blue/5"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleSkill(skill)}
-                      className="size-4 accent-wtm-blue"
-                    />
-                    <span className="truncate">{skill}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div
-            role="tabpanel"
-            className="flex flex-1 flex-col overflow-hidden"
-          >
-            <div className="px-5 pt-4 pb-2">
-              <input
-                type="search"
-                value={regionSearch}
-                onChange={(event) => setRegionSearch(event.target.value)}
-                placeholder="Filter countries…"
-                aria-label="Filter countries"
-                className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-wtm-charcoal focus:border-wtm-blue focus:outline-none"
-              />
-            </div>
-            <ul className="flex-1 divide-y divide-neutral-100 overflow-y-auto overscroll-contain px-5 pb-2">
-              {filteredCountries.map((country) => {
-                const checked = filters.countries.includes(country);
-                return (
-                  <li key={country}>
-                    <label className="flex cursor-pointer items-center gap-2 py-2.5 text-sm text-wtm-charcoal">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleCountry(country)}
-                        className="size-4 accent-wtm-blue"
-                      />
-                      <span>{country}</span>
-                    </label>
-                  </li>
-                );
-              })}
-              {filteredCountries.length === 0 && (
-                <li className="py-6 text-center text-sm text-wtm-charcoal/60">
-                  No countries match
-                </li>
-              )}
-            </ul>
-          </div>
-        )}
-        <div className="border-t border-neutral-100 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              Clear all
+            </button>
+          )}
           <Button
-            variant="primary"
-            size="lg"
+            variant="ghost"
+            size="icon-md"
             onClick={onClose}
-            className="w-full"
+            aria-label="Close"
           >
-            Show results
+            <CloseIcon className="size-4" />
           </Button>
         </div>
       </div>
-    </div>,
-    document.body,
+      <div role="tablist" className="flex border-b border-neutral-100 px-2">
+        <FilterTab
+          label="Skills"
+          count={filters.skills.length}
+          isActive={activeTab === "skills"}
+          onClick={() => setActiveTab("skills")}
+        />
+        <FilterTab
+          label="Region"
+          count={filters.countries.length}
+          isActive={activeTab === "region"}
+          onClick={() => setActiveTab("region")}
+        />
+      </div>
+      {activeTab === "skills" ? (
+        <div
+          role="tabpanel"
+          className="flex-1 overflow-y-auto overscroll-contain px-5 py-4"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            {skills.map((skill) => {
+              const checked = filters.skills.includes(skill);
+              return (
+                <label
+                  key={skill}
+                  data-checked={checked}
+                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2.5 text-sm text-wtm-charcoal data-[checked=true]:border-wtm-blue data-[checked=true]:bg-wtm-blue/5"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleSkill(skill)}
+                    className="size-4 accent-wtm-blue"
+                  />
+                  <span className="truncate">{skill}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div
+          role="tabpanel"
+          className="flex flex-1 flex-col overflow-hidden"
+        >
+          <div className="px-5 pt-4 pb-2">
+            <input
+              type="search"
+              value={regionSearch}
+              onChange={(event) => setRegionSearch(event.target.value)}
+              placeholder="Filter countries…"
+              aria-label="Filter countries"
+              className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm text-wtm-charcoal focus:border-wtm-blue focus:outline-none"
+            />
+          </div>
+          <ul className="flex-1 divide-y divide-neutral-100 overflow-y-auto overscroll-contain px-5 pb-2">
+            {filteredCountries.map((country) => {
+              const checked = filters.countries.includes(country);
+              return (
+                <li key={country}>
+                  <label className="flex cursor-pointer items-center gap-2 py-2.5 text-sm text-wtm-charcoal">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleCountry(country)}
+                      className="size-4 accent-wtm-blue"
+                    />
+                    <span>{country}</span>
+                  </label>
+                </li>
+              );
+            })}
+            {filteredCountries.length === 0 && (
+              <li className="py-6 text-center text-sm text-wtm-charcoal/60">
+                No countries match
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+      <div className="border-t border-neutral-100 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={onClose}
+          className="w-full"
+        >
+          Show results
+        </Button>
+      </div>
+    </Sheet>
   );
 }
 
