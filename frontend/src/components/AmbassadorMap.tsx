@@ -17,6 +17,7 @@ import { AmbassadorPopup } from "./AmbassadorPopup";
 import { PulseInfoBox } from "./PulseInfoBox";
 import { SearchBar } from "./SearchBar";
 import { Card } from "../ui/Card";
+import { Button } from "../ui/Button";
 
 const MIN_ZOOM = 2;
 const DEFAULT_CENTER: L.LatLngTuple = [20, 0];
@@ -409,15 +410,16 @@ export function AmbassadorMap() {
                       ? "Try widening your search area."
                       : "Try removing a filter or broadening your search."}
                   </p>
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="md"
                     onClick={() =>
                       nearby ? handleClearNearby() : handleFiltersChange(EMPTY_FILTERS)
                     }
-                    className="mt-4 rounded-full bg-wtm-blue px-4 py-2 text-base sm:text-sm font-semibold text-white hover:bg-wtm-blue/90"
+                    className="mt-4"
                   >
                     {nearby ? "Clear “Near me”" : "Clear all filters"}
-                  </button>
+                  </Button>
                 </Card>
               </div>
             )}

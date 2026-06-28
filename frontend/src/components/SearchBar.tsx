@@ -19,6 +19,7 @@ import {
   SearchIcon,
 } from "../ui/icons";
 import { Card } from "../ui/Card";
+import { Button } from "../ui/Button";
 import type { AppliedFilters } from "../lib/filterAmbassadors";
 
 interface SearchBarProps {
@@ -235,11 +236,12 @@ export function SearchBar({
 
       {headerSlotEl &&
         createPortal(
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-lg"
             onClick={() => setIsFilterOpen(true)}
             aria-label="Open filters"
-            className="relative flex size-9 items-center justify-center rounded-full text-wtm-charcoal hover:bg-neutral-100 sm:hidden"
+            className="relative sm:hidden"
           >
             <FilterIcon className="size-5" />
             {activeFilterCount > 0 && (
@@ -247,7 +249,7 @@ export function SearchBar({
                 {activeFilterCount}
               </span>
             )}
-          </button>,
+          </Button>,
           headerSlotEl,
         )}
 
@@ -273,23 +275,20 @@ interface NearMeButtonProps {
 
 function NearMeButton({ active, pending, onActivate, onClear }: NearMeButtonProps) {
   return (
-    <button
-      type="button"
+    <Button
       onClick={active ? onClear : onActivate}
       disabled={pending}
       aria-pressed={active}
-      aria-label={
-        active ? "Clear near me filter" : "Find ambassadors near me"
-      }
+      aria-label={active ? "Clear near me filter" : "Find ambassadors near me"}
       data-active={active}
-      className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-wtm-charcoal hover:bg-neutral-100 disabled:opacity-60 data-[active=true]:bg-wtm-blue data-[active=true]:text-white data-[active=true]:hover:bg-wtm-blue/90"
+      className="shrink-0"
     >
       <LocationIcon className="size-4" />
       <span className="hidden sm:inline">
         {pending ? "Locating…" : "Near me"}
       </span>
       {active && <CloseIcon className="size-3" />}
-    </button>
+    </Button>
   );
 }
 
@@ -318,25 +317,20 @@ function DropdownTrigger({
         className="flex items-center rounded-full data-[open=true]:bg-neutral-100"
         data-open={isOpen}
       >
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-haspopup="true"
-          aria-expanded={isOpen}
-          className="flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-wtm-charcoal hover:bg-neutral-100"
-        >
+        <Button onClick={onToggle} aria-haspopup="true" aria-expanded={isOpen}>
           <span className="max-w-40 truncate">{label}</span>
           {!isActive && <ChevronDownIcon className="size-4" />}
-        </button>
+        </Button>
         {isActive && (
-          <button
-            type="button"
+          <Button
+            variant="ghost-subtle"
+            size="icon-sm"
             onClick={onClear}
             aria-label={clearLabel}
-            className="mr-1 grid size-5 shrink-0 place-items-center rounded-full text-wtm-charcoal/70 hover:bg-wtm-charcoal/15"
+            className="mr-1 shrink-0"
           >
             <CloseIcon className="size-3" />
-          </button>
+          </Button>
         )}
       </div>
       {children}
@@ -513,14 +507,14 @@ function FilterModal({
                 Clear all
               </button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-md"
               onClick={onClose}
               aria-label="Close"
-              className="grid size-8 place-items-center rounded-full text-wtm-charcoal hover:bg-neutral-100"
             >
               <CloseIcon className="size-4" />
-            </button>
+            </Button>
           </div>
         </div>
         <div role="tablist" className="flex border-b border-neutral-100 px-2">
@@ -604,13 +598,14 @@ function FilterModal({
           </div>
         )}
         <div className="border-t border-neutral-100 px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="lg"
             onClick={onClose}
-            className="w-full rounded-full bg-wtm-blue py-3 text-sm font-semibold text-white hover:bg-wtm-blue/90"
+            className="w-full"
           >
             Show results
-          </button>
+          </Button>
         </div>
       </div>
     </div>,
