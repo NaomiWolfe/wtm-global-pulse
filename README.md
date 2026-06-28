@@ -22,5 +22,5 @@ cd pipeline && uv run pipeline
 cd backend && uv run uvicorn backend.main:app --reload
 
 # Frontend (Vite dev server, http://localhost:5173)
-cd frontend && npm run dev
+cd frontend && pnpm dev
 ```
