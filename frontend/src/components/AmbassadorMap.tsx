@@ -395,9 +395,9 @@ export function AmbassadorMap() {
             filteredAmbassadors.length === 0 && (
               <div
                 role="status"
-                className="pointer-events-none absolute inset-0 z-[500] grid place-items-center px-4"
+                className="pointer-events-none absolute inset-0 z-overlay grid place-items-center px-4"
               >
-                <div className="pointer-events-auto max-w-sm rounded-2xl bg-white/95 px-6 py-5 text-center shadow-xl ring-1 ring-black/5 backdrop-blur-sm">
+                <div className="pointer-events-auto max-w-sm rounded-card bg-white/95 px-6 py-5 text-center shadow-xl ring-1 ring-black/5 backdrop-blur-sm">
                   <p className="text-2xl sm:text-base font-semibold text-wtm-charcoal pb-6">
                     {nearby
                       ? "No ambassadors found near you"
@@ -425,7 +425,7 @@ export function AmbassadorMap() {
       {resultsQuery.isPending && (
         <div
           role="status"
-          className="pointer-events-none absolute top-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
+          className="pointer-events-none absolute top-4 left-1/2 z-toast -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
         >
           Loading ambassadors…
         </div>
@@ -433,7 +433,7 @@ export function AmbassadorMap() {
       {!resultsQuery.isPending && resultsQuery.isFetching && (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
+          className="pointer-events-none absolute bottom-4 left-1/2 z-toast -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
         >
           Updating…
         </div>
@@ -443,7 +443,7 @@ export function AmbassadorMap() {
         return (
           <div
             role="alert"
-            className="pointer-events-none absolute top-4 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
+            className="pointer-events-none absolute top-4 left-1/2 z-toast -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
           >
             Couldn't load ambassadors:{" "}
             {err instanceof Error ? err.message : "Unknown error"}
@@ -453,7 +453,7 @@ export function AmbassadorMap() {
       {nearbyError && (
         <div
           role="alert"
-          className="absolute top-20 left-1/2 z-[1000] -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium text-wtm-charcoal shadow-md"
+          className="absolute top-20 left-1/2 z-toast -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium text-wtm-charcoal shadow-md"
         >
           {nearbyError}
         </div>

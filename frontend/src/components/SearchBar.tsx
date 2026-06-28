@@ -158,7 +158,7 @@ export function SearchBar({
         ref={containerRef}
         role="search"
         onSubmit={handleSubmit}
-        className="pointer-events-auto absolute top-4 left-1/2 z-[600] flex w-[720px] max-w-[92vw] -translate-x-1/2 items-center gap-1 rounded-full bg-white/95 px-2 py-2 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
+        className="pointer-events-auto absolute top-4 left-1/2 z-overlay-elevated flex w-[720px] max-w-[92vw] -translate-x-1/2 items-center gap-1 rounded-full bg-white/95 px-2 py-2 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
       >
         <label htmlFor={inputId} className="sr-only">
           Search ambassadors by name, city, or specialty
@@ -344,7 +344,7 @@ interface SkillsPanelProps {
 
 function SkillsPanel({ skills, selected, onToggle }: SkillsPanelProps) {
   return (
-    <div className="absolute top-full right-0 mt-2 w-56 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-black/5">
+    <div className="absolute top-full right-0 mt-2 w-56 rounded-card bg-white p-2 shadow-xl ring-1 ring-black/5">
       <ul className="max-h-72 overflow-y-auto">
         {skills.map((skill) => (
           <li key={skill}>
@@ -380,7 +380,7 @@ function RegionPanel({
   onToggle,
 }: RegionPanelProps) {
   return (
-    <div className="absolute top-full right-0 mt-2 w-64 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-black/5">
+    <div className="absolute top-full right-0 mt-2 w-64 rounded-card bg-white p-2 shadow-xl ring-1 ring-black/5">
       <input
         type="search"
         value={search}
@@ -481,7 +481,7 @@ function FilterModal({
       role="dialog"
       aria-modal="true"
       aria-label="Filters"
-      className="fixed inset-0 z-[1100] flex flex-col justify-end"
+      className="fixed inset-0 z-modal flex flex-col justify-end"
     >
       <button
         type="button"
@@ -489,7 +489,7 @@ function FilterModal({
         onClick={onClose}
         className="absolute inset-0 bg-black/40"
       />
-      <div className="relative flex h-[85vh] flex-col rounded-t-3xl bg-white shadow-2xl">
+      <div className="relative flex h-[85vh] flex-col rounded-t-sheet bg-white shadow-2xl">
         <div className="flex justify-center pt-3 pb-1">
           <div className="h-1 w-10 rounded-full bg-neutral-300" />
         </div>

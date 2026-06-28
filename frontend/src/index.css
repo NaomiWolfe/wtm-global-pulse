@@ -19,6 +19,7 @@
   --z-index-overlay: 500;
   --z-index-overlay-elevated: 600;
   --z-index-popup: 700;
+  --z-index-toast: 1000;
   --z-index-modal: 1100;
 
   --shadow-popup: 0 12px 32px rgba(0, 0, 0, 0.18);
