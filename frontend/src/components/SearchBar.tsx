@@ -18,6 +18,7 @@ import {
   LocationIcon,
   SearchIcon,
 } from "../ui/icons";
+import { Card } from "../ui/Card";
 import type { AppliedFilters } from "../lib/filterAmbassadors";
 
 interface SearchBarProps {
@@ -351,7 +352,7 @@ interface SkillsPanelProps {
 
 function SkillsPanel({ skills, selected, onToggle }: SkillsPanelProps) {
   return (
-    <div className="absolute top-full right-0 mt-2 w-56 rounded-card bg-white p-2 shadow-xl ring-1 ring-black/5">
+    <Card variant="popover" className="absolute top-full right-0 mt-2 w-56 p-2">
       <ul className="max-h-72 overflow-y-auto">
         {skills.map((skill) => (
           <li key={skill}>
@@ -367,7 +368,7 @@ function SkillsPanel({ skills, selected, onToggle }: SkillsPanelProps) {
           </li>
         ))}
       </ul>
-    </div>
+    </Card>
   );
 }
 
@@ -387,7 +388,7 @@ function RegionPanel({
   onToggle,
 }: RegionPanelProps) {
   return (
-    <div className="absolute top-full right-0 mt-2 w-64 rounded-card bg-white p-2 shadow-xl ring-1 ring-black/5">
+    <Card variant="popover" className="absolute top-full right-0 mt-2 w-64 p-2">
       <input
         type="search"
         value={search}
@@ -417,7 +418,7 @@ function RegionPanel({
           </li>
         )}
       </ul>
-    </div>
+    </Card>
   );
 }
 

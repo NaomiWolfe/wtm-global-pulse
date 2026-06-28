@@ -16,6 +16,7 @@ import { ClusterLayer } from "./ClusterLayer";
 import { AmbassadorPopup } from "./AmbassadorPopup";
 import { PulseInfoBox } from "./PulseInfoBox";
 import { SearchBar } from "./SearchBar";
+import { Card } from "../ui/Card";
 
 const MIN_ZOOM = 2;
 const DEFAULT_CENTER: L.LatLngTuple = [20, 0];
@@ -397,7 +398,7 @@ export function AmbassadorMap() {
                 role="status"
                 className="pointer-events-none absolute inset-0 z-overlay grid place-items-center px-4"
               >
-                <div className="pointer-events-auto max-w-sm rounded-card bg-white/95 px-6 py-5 text-center shadow-xl ring-1 ring-black/5 backdrop-blur-sm">
+                <Card className="pointer-events-auto max-w-sm px-6 py-5 text-center">
                   <p className="text-2xl sm:text-base font-semibold text-wtm-charcoal pb-6">
                     {nearby
                       ? "No ambassadors found near you"
@@ -417,7 +418,7 @@ export function AmbassadorMap() {
                   >
                     {nearby ? "Clear “Near me”" : "Clear all filters"}
                   </button>
-                </div>
+                </Card>
               </div>
             )}
         </>

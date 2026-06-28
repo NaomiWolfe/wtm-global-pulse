@@ -1,3 +1,5 @@
+import { Card } from "../ui/Card";
+
 interface PulseInfoBoxProps {
   count: number;
   visible: boolean;
@@ -11,7 +13,7 @@ export function PulseInfoBox({ count, visible }: PulseInfoBoxProps) {
         visible ? "opacity-100" : "opacity-0"
       }`}
     >
-      <div className="rounded-card bg-white/95 px-5 py-4 shadow-xl backdrop-blur-sm">
+      <Card className="px-5 py-4">
         <p className="text-sm sm:text-xs font-bold tracking-wider text-wtm-jade uppercase">
           Live Community Pulse
         </p>
@@ -21,7 +23,7 @@ export function PulseInfoBox({ count, visible }: PulseInfoBoxProps) {
         <p className="mt-1 text-lg sm:text-sm font-medium text-wtm-charcoal">
            Global WTM Ambassadors
         </p>
-      </div>
+      </Card>
     </div>
   );
 }
