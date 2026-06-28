@@ -38,7 +38,6 @@ def clean_member(member: Member) -> Ambassador | None:
     return Ambassador(
         id=member.userId,
         name=name,
-        email=data.email,
         photo_url=avatar,
         bio=_extract_bio(data.bio_plain_text, data.bio),
         location=Location(city=data.city, country=data.country, coordinates=None),
@@ -48,7 +47,6 @@ def clean_member(member: Member) -> Ambassador | None:
             twitter=_normalise_url(data.socials.twitter),
             github=_normalise_url(data.socials.github),
         ),
-        advocu_profile_url=None,
         last_synced=datetime.now(UTC),
         is_active=True,
     )
@@ -78,6 +76,9 @@ def _normalise_url(url: str | None) -> str | None:
         return None
 
     scheme = "https" if parsed.scheme.lower() in {"http", "https", ""} else parsed.scheme.lower()
+    if scheme not in {"http", "https", ""}:
+        return None
+
     clean_query = urlencode([
         (k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True)
         if not _is_tracking_param(k)
