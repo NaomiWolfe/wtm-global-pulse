@@ -19,7 +19,7 @@ def db():
 def test_ensure_indexes_creates_the_indexes_the_backend_queries_need(db):
     ensure_indexes(db, "ambassadors")
     info = db["ambassadors"].index_information()
-    assert {"loc_2dsphere", "name_bio_text", "country_asc", "city_asc",
+    assert {"loc_2dsphere", "country_asc", "city_asc",
             "expertise_asc", "active_asc"} <= set(info)
 
 

@@ -1,3 +1,5 @@
+import re
+
 from backend.queries import build_filters, build_nearby_filter
 
 
@@ -5,9 +7,18 @@ def test_build_filters_default_is_empty():
     assert build_filters() == {}
 
 
-def test_build_filters_q_adds_text_search():
+def test_build_filters_q_adds_substring_search():
     f = build_filters(q="cloud native")
-    assert f["$text"] == {"$search": "cloud native"}
+    pattern = re.escape("cloud native")
+    assert f["$or"] == [
+        {"name": {"$regex": pattern, "$options": "i"}},
+        {"bio": {"$regex": pattern, "$options": "i"}},
+    ]
+
+
+def test_build_filters_q_escapes_regex_metacharacters():
+    f = build_filters(q="a.*b")
+    assert f["$or"][0]["name"]["$regex"] == re.escape("a.*b")
 
 
 def test_build_filters_expertise_splits_and_strips():
@@ -37,12 +48,12 @@ def test_build_filters_country_all_blank_is_omitted():
 
 def test_build_filters_city():
     f = build_filters(city="Lagos")
-    assert f["location.city"] == "Lagos"
+    assert f["location.city"] == {'$options': 'i', '$regex': '^Lagos$'}
 
 
 def test_build_filters_all_combined():
     f = build_filters(q="ai", expertise="Cloud", country="Kenya", city="Nairobi")
-    assert set(f) == {"$text", "expertise", "location.country", "location.city"}
+    assert set(f) == {"$or", "expertise", "location.country", "location.city"}
 
 
 def test_build_nearby_filter_uses_lng_lat_order():

@@ -1,11 +1,5 @@
-"""Data-access layer for the ambassadors collection.
-
-Split deliberately into **pure filter builders** (no I/O — unit-tested directly)
-and **async executors** (apply a filter to the collection). Every query is
-read-only and projects ``email`` out as defence-in-depth on top of the
-``AmbassadorOut`` model.
-"""
-
+import asyncio
+import re
 from typing import Any
 
 import pymongo
@@ -26,9 +20,10 @@ def build_filters(
     mongo_filter: dict[str, Any] = {}
 
     if q:
+        pattern = re.escape(q)
         mongo_filter["$or"] = [
-            {"name": {"$regex": q, "$options": "i"}},
-            {"bio": {"$regex": q, "$options": "i"}},
+            {"name": {"$regex": pattern, "$options": "i"}},
+            {"bio": {"$regex": pattern, "$options": "i"}},
         ]
 
     if expertise:
@@ -42,7 +37,7 @@ def build_filters(
             mongo_filter["location.country"] = {"$in": countries}
 
     if city:
-        mongo_filter["location.city"] = city
+        mongo_filter["location.city"] = {"$regex": f"^{re.escape(city)}$", "$options": "i"}
 
     return mongo_filter
 
@@ -78,8 +73,10 @@ async def paginate(
         limit=limit,
         sort=[("name", pymongo.ASCENDING)],
     )
-    items = await cursor.to_list(limit)
-    total = await coll.count_documents(mongo_filter)
+    items, total = await asyncio.gather(
+        cursor.to_list(limit),
+        coll.count_documents(mongo_filter),
+    )
     return items, total
 
 
