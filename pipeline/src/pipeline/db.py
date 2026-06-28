@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+import certifi
 from pymongo import ASCENDING, GEOSPHERE, TEXT, MongoClient
 from pymongo.database import Database
 
@@ -11,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 @contextmanager
 def mongo_connection(uri: str, db_name: str) -> Iterator[Database[dict[str, Any]]]:
-    client: MongoClient[dict[str, Any]] = MongoClient(uri)
+    client: MongoClient[dict[str, Any]] = MongoClient(uri, tls=True, tlsCAFile=certifi.where())
     try:
         yield client[db_name]
     finally:

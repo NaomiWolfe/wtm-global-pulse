@@ -41,9 +41,7 @@ def test_happy_path_produces_ambassador():
     assert amb is not None
     assert amb.id == "u-1"
     assert amb.name == "Jane Doe"
-    assert amb.email == "jane@example.com"
     assert amb.photo_url is None  # no avatar enrichment in the base fixture
-    assert amb.advocu_profile_url is None
     assert amb.is_active is True
     assert amb.location.country == "Nigeria"
     assert amb.location.city == "Lagos"

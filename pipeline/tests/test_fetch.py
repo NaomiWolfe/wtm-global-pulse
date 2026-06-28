@@ -249,3 +249,47 @@ def test_member_profiles_failure_still_fatal(monkeypatch):
     _install_transport(monkeypatch, _with_token(member_handler))
     with pytest.raises(httpx.HTTPError):
         list(iter_member_profiles(_settings()))
+
+
+def test_reauths_on_401_and_continues(monkeypatch):
+    tokens = {"issued": 0}
+    state = {"profile_attempts": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if _is_token_request(request):
+            _assert_token_request(request)
+            tokens["issued"] += 1
+            return httpx.Response(
+                200,
+                json={
+                    "access_token": f"token-{tokens['issued']}",
+                    "expires_in": 300,
+                    "token_type": "Bearer",
+                },
+            )
+        if _is_users_request(request):
+            return httpx.Response(200, json={"content": []})
+        state["profile_attempts"] += 1
+        if state["profile_attempts"] == 1:  # token expired mid-pagination
+            assert request.headers["Authorization"] == "Bearer token-1"
+            return httpx.Response(401, json={})
+        # after re-auth every request carries the refreshed token
+        assert request.headers["Authorization"] == "Bearer token-2"
+        page = int(request.url.params["page"])
+        if page == 0:
+            return httpx.Response(200, json={"content": [_member("m")]})
+        return httpx.Response(200, json={"content": []})
+
+    _install_transport(monkeypatch, handler)
+    ids = [m.userId for m in iter_member_profiles(_settings())]
+    assert ids == ["m"]
+    assert tokens["issued"] == 2  # startup token + one refresh on 401
+
+
+def test_persistent_401_is_fatal(monkeypatch):
+    def member_handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={})
+
+    _install_transport(monkeypatch, _with_token(member_handler))
+    with pytest.raises(httpx.HTTPStatusError):
+        list(iter_member_profiles(_settings()))

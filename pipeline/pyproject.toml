@@ -25,8 +25,10 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "mongomock>=4.3.0",
     "mypy>=2.1.0",
     "pytest>=9.0.3",
+    "pytest-cov>=6.0.0",
     "ruff>=0.15.12",
 ]
 
@@ -40,6 +42,15 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "--cov=pipeline --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["pipeline"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
 
 [tool.mypy]
 python_version = "3.14"

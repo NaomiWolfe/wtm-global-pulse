@@ -176,7 +176,21 @@ class AdvocuClient:
         response.raise_for_status()
         payload = response.json()
         logger.info("obtained advocu access token (expires in %ss)", payload.get("expires_in", "?"))
-        return cast(str, payload["access_token"])
+
+        token = payload.get("access_token")
+        if not token:
+            raise RuntimeError(f"OAuth response missing access_token: {payload}")
+        return cast(str, token)
+
+    def _reauth(self) -> None:
+        """Fetch a fresh access token and swap it into the live client's headers.
+
+        Called when Advocu answers 401 — typically the per-run token (~5 min
+        lifetime) expired mid-pagination on a slow run.
+        """
+        assert self._client is not None
+        token = self._fetch_access_token()
+        self._client.headers["Authorization"] = f"Bearer {token}"
 
     @retry_on_transient()
     def _get(self, path: str, params: dict[str, Any]) -> httpx.Response:
@@ -185,6 +199,10 @@ class AdvocuClient:
 
     def _get_json(self, path: str, params: dict[str, Any]) -> dict[str, Any]:
         response = self._get(path, params=params)
+        if response.status_code == 401:
+            logger.warning("401 from %s — refreshing access token and retrying", path)
+            self._reauth()
+            response = self._get(path, params=params)
         response.raise_for_status()
         return cast(dict[str, Any], response.json())
 
