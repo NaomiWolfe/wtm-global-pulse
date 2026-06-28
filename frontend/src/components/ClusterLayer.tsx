@@ -50,6 +50,8 @@ export function ClusterLayer({ ambassadors, onSelect }: ClusterLayerProps) {
       spiderfyOnMaxZoom: true,
       removeOutsideVisibleBounds: true,
       iconCreateFunction: clusterIcon,
+      singleMarkerMode: true,
+      maxClusterRadius: (zoom: number) => (zoom < 4 ? 120 : 80),
     });
 
     groupRef.current = group;

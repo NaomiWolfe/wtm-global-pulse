@@ -9,18 +9,14 @@ import {
   type IconProps,
 } from "../ui/icons";
 
-function splitAtSentence(text: string, n: number): [string, string] {
-  const re = /[.!?](?:\s|$)/g;
-  let count = 0;
-  let match;
-  while ((match = re.exec(text)) !== null) {
-    if (++count === n) {
-      const cut = match.index + 1;
-      return [text.slice(0, cut).trim(), text.slice(cut).trim()];
-    }
-  }
-  return [text, ""];
-}
+const splitAtSentence = (text: string, n: number): [string, string] => {
+  const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+  const segments = Array.from(segmenter.segment(text));
+  if (segments.length <= n) return [text, ""];
+  const first = segments.slice(0, n).map((s) => s.segment).join("").trim();
+  const rest = segments.slice(n).map((s) => s.segment).join("").trim();
+  return [first, rest];
+};
 
 type SocialKind = "linkedin" | "twitter" | "github";
 
@@ -44,11 +40,14 @@ export function AmbassadorPopup({ ambassador }: AmbassadorPopupProps) {
   const { _id, name, photo_url, bio, location, expertise, social } = ambassador;
   const initials = getInitials(name);
   const headingId = `ambassador-name-${_id}`;
-  const expertiseHeadingId = `ambassador-expertise-${_id}`;
   const [expanded, setExpanded] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     window.matchMedia("(min-width: 640px)").matches
   );
+  useEffect(() => {
+    setImgFailed(false);
+  }, [photo_url]);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 640px)");
     const handler = (e: MediaQueryListEvent) => {
@@ -58,21 +57,30 @@ export function AmbassadorPopup({ ambassador }: AmbassadorPopupProps) {
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
-  const [preview, rest] = splitAtSentence(bio, isDesktop ? 6 : 2);
+  const [preview, rest] = splitAtSentence(bio, isDesktop ? 2 : 1);
   const hasMore = rest.length > 0;
 
   return (
     <article
       aria-labelledby={headingId}
-      className="wtm-popup flex flex-col sm:flex-row w-[min(50rem,90vw)] max-h-[calc(100svh-6rem)] sm:max-h-none overflow-hidden"
+      className="wtm-popup flex flex-col sm:flex-row w-[min(38rem,90vw)] max-h-[calc(100svh-8rem)] sm:max-h-none overflow-hidden"
     >
-      <div className="wtm-popup__photo relative h-52 w-full shrink-0 sm:h-auto sm:w-72 sm:shrink-0 sm:self-stretch">
-        {photo_url ? (
-          <img
-            src={photo_url}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+      <div className="wtm-popup__photo relative h-40 w-full shrink-0 overflow-hidden sm:h-auto sm:w-72 sm:shrink-0 sm:self-stretch">
+        {photo_url && !imgFailed ? (
+          <>
+            <img
+              src={photo_url}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl sm:hidden"
+            />
+            <img
+              src={photo_url}
+              alt=""
+              onError={() => setImgFailed(true)}
+              className="relative h-full w-full object-contain sm:absolute sm:inset-0 sm:object-cover"
+            />
+          </>
         ) : (
           <div
             aria-hidden="true"
@@ -147,7 +155,7 @@ export function AmbassadorPopup({ ambassador }: AmbassadorPopupProps) {
           {expertise.length > 0 && (
             <div className="mt-6">
               <ul
-                aria-labelledby={expertiseHeadingId}
+                aria-label="Expertise"
                 className="mt-2 flex flex-wrap gap-1.5 list-none p-0"
               >
                 {expertise.map((tag) => (
@@ -181,7 +189,7 @@ function SocialButton({ href, label, kind }: SocialButtonProps) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-wtm-charcoal hover:bg-[#ccc] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wtm-blue"
+      className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-wtm-charcoal hover:bg-wtm-charcoal hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wtm-blue"
     >
       <Icon className="size-4" />
       {SOCIAL_LABELS[kind]}

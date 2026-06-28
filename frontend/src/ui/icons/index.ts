@@ -9,3 +9,4 @@ export { PinIcon } from "./PinIcon";
 export { LinkedInIcon } from "./LinkedInIcon";
 export { TwitterIcon } from "./TwitterIcon";
 export { GitHubIcon } from "./GitHubIcon";
+export { SpinnerIcon } from "./SpinnerIcon";

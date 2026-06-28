@@ -165,7 +165,7 @@ export function FilterModal({
           onClick={onClose}
           className="w-full"
         >
-          Show results
+          Done
         </Button>
       </div>
     </Sheet>

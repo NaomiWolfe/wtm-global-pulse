@@ -18,11 +18,43 @@ import { PulseInfoBox } from "./PulseInfoBox";
 import { SearchBar } from "./SearchBar";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
+import { SpinnerIcon } from "../ui/icons";
 
 const MIN_ZOOM = 2;
 const DEFAULT_CENTER: L.LatLngTuple = [20, 0];
 const NEARBY_ZOOM = 7;
 const EMPTY_AMBASSADORS: Ambassador[] = [];
+
+const LOADING_PHRASES = [
+  "Gathering ambassadors around the world…",
+  "Connecting Women Techmakers across continents…",
+  "Mapping the global community…",
+  "Loading your WTM ambassador map…",
+];
+
+const LoadingScreen = () => {
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => {
+      setIdx((i) => (i + 1) % LOADING_PHRASES.length);
+    }, 2500);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="pointer-events-none absolute inset-0 z-toast grid place-items-center bg-white/70 px-4 backdrop-blur-sm"
+    >
+      <Card className="flex max-w-sm flex-col items-center gap-4 px-8 py-6 text-center">
+        <SpinnerIcon className="size-10 animate-spin text-wtm-blue" />
+        <p className="text-base font-medium text-wtm-charcoal">
+          {LOADING_PHRASES[idx]}
+        </p>
+      </Card>
+    </div>
+  );
+};
 
 /** User coordinates for a "Near me" query. */
 interface NearbyCoords {
@@ -59,7 +91,7 @@ function PopupController({ selected, skipPan, onClose }: PopupControllerProps) {
     containerRef.current = container;
     rootRef.current = createRoot(container);
     popupRef.current = L.popup({
-      maxWidth: 820,
+      maxWidth: 600,
       minWidth: 320,
       closeButton: true,
       autoPan: false,
@@ -79,10 +111,17 @@ function PopupController({ selected, skipPan, onClose }: PopupControllerProps) {
         onCloseRef.current();
       }
     };
+    const closeOnMapInteraction = () => {
+      onCloseRef.current();
+    };
     map.on("popupclose", handlePopupClose);
+    map.on("dragstart", closeOnMapInteraction);
+    map.on("zoomstart", closeOnMapInteraction);
 
     return () => {
       map.off("popupclose", handlePopupClose);
+      map.off("dragstart", closeOnMapInteraction);
+      map.off("zoomstart", closeOnMapInteraction);
       ro.disconnect();
       resizeObserverRef.current = null;
       const root = rootRef.current;
@@ -377,6 +416,7 @@ export function AmbassadorMap() {
         />
         <NearbyFocusController nearby={nearby} />
       </MapContainer>
+      {optionsQuery.isPending && <LoadingScreen />}
       {optionsReady && (
         <>
           <SearchBar
@@ -400,12 +440,12 @@ export function AmbassadorMap() {
                 className="pointer-events-none absolute inset-0 z-overlay grid place-items-center px-4"
               >
                 <Card className="pointer-events-auto max-w-sm px-6 py-5 text-center">
-                  <p className="text-2xl sm:text-base font-semibold text-wtm-charcoal pb-6">
+                  <p className="text-lg font-semibold text-wtm-charcoal pb-6">
                     {nearby
                       ? "No ambassadors found near you"
                       : "No ambassadors match your filters"}
                   </p>
-                  <p className="mt-1 text-base sm:text-sm text-wtm-charcoal">
+                  <p className="mt-1 text-sm text-wtm-charcoal">
                     {nearby
                       ? "Try widening your search area."
                       : "Try removing a filter or broadening your search."}
@@ -425,19 +465,12 @@ export function AmbassadorMap() {
             )}
         </>
       )}
-      {resultsQuery.isPending && (
-        <div
-          role="status"
-          className="pointer-events-none absolute top-4 left-1/2 z-toast -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
-        >
-          Loading ambassadors…
-        </div>
-      )}
       {!resultsQuery.isPending && resultsQuery.isFetching && (
         <div
           role="status"
-          className="pointer-events-none absolute bottom-4 left-1/2 z-toast -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
+          className="pointer-events-none absolute bottom-4 left-1/2 z-toast inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium text-wtm-charcoal shadow-md ring-1 ring-black/5 backdrop-blur-sm"
         >
+          <SpinnerIcon className="size-4 animate-spin text-wtm-blue" />
           Updating…
         </div>
       )}
@@ -446,7 +479,7 @@ export function AmbassadorMap() {
         return (
           <div
             role="alert"
-            className="pointer-events-none absolute top-4 left-1/2 z-toast -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
+            className="pointer-events-none absolute top-20 left-1/2 z-toast -translate-x-1/2 rounded-full bg-white/95 px-4 py-2 text-sm font-medium shadow-md"
           >
             Couldn't load ambassadors:{" "}
             {err instanceof Error ? err.message : "Unknown error"}
