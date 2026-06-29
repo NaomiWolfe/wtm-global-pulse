@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-
 import { splitAtSentence } from "../lib/splitAtSentence";
 import { SOCIAL_KINDS, SOCIAL_LABELS } from "../lib/social";
 import type { Ambassador } from "../types/ambassador";
 import { getInitials } from "../lib/initialsAvatar";
 import { Button } from "../ui/Button";
 import { CloseIcon, PinIcon } from "../ui/icons";
-
 import { SocialButton } from "./SocialButton";
 
 export interface AmbassadorDetailProps {
@@ -91,7 +89,9 @@ export const AmbassadorDetail = ({ ambassador, onClose }: AmbassadorDetailProps)
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {SOCIAL_KINDS.map((kind) => {
                 const href = social[kind];
-                if (!href) return null;
+                if (!href) {
+                  return null;
+                }
                 return (
                   <SocialButton
                     key={kind}

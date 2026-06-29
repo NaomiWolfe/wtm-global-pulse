@@ -1,10 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
-
 import { geoToLatLng } from "../../lib/coords";
 import type { Ambassador } from "../../types/ambassador";
-
 import { DEFAULT_CENTER, MIN_ZOOM } from "./constants";
 
 interface MapFocusControllerProps {
@@ -36,7 +34,9 @@ export const MapFocusController = ({
 
   useEffect(() => {
     const a = selectedAmbassadorRef.current;
-    if (!a) return;
+    if (!a) {
+      return;
+    }
     const latlng = geoToLatLng(a.location.coordinates);
     const targetZoom = Math.max(map.getZoom(), 12);
     map.flyTo(latlng, targetZoom, { duration: 0.8 });
@@ -48,7 +48,9 @@ export const MapFocusController = ({
       prevCountriesRef.current = selectedCountries;
       return;
     }
-    if (prevCountriesRef.current === selectedCountries) return;
+    if (prevCountriesRef.current === selectedCountries) {
+      return;
+    }
     prevCountriesRef.current = selectedCountries;
 
     if (selectedCountries.length === 1) {

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-
 import { getInitials } from "../lib/initialsAvatar";
 
 export type AvatarSize = "sm" | "md" | "lg";

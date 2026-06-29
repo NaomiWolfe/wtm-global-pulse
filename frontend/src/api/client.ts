@@ -103,7 +103,9 @@ export async function searchAmbassadors(
       pagePromises.push(getJSON<AmbassadorPage>("/search", params));
     }
     const pages = await Promise.all(pagePromises);
-    for (const data of pages) collected.push(...data.items);
+    for (const data of pages) {
+      collected.push(...data.items);
+    }
   }
 
   return collected

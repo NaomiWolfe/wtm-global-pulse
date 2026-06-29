@@ -2,11 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, TileLayer, ZoomControl } from "react-leaflet";
 import L from "leaflet";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
-
 import { fetchNearby, searchAmbassadors } from "../../api/client";
 import { EMPTY_FILTERS, type AppliedFilters } from "../../lib/filterAmbassadors";
 import { useMediaQuery } from "../../lib/useMediaQuery";
@@ -15,13 +13,11 @@ import { BottomPanel } from "../../ui/BottomPanel";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { SpinnerIcon } from "../../ui/icons";
-
 import { AmbassadorDetail } from "../AmbassadorDetail";
 import { AmbassadorList } from "../AmbassadorList";
 import { ClusterLayer } from "../ClusterLayer";
 import { PulseInfoBox } from "../PulseInfoBox";
 import { SearchBar } from "../SearchBar";
-
 import { DEFAULT_CENTER, MIN_ZOOM } from "./constants";
 import { LoadingScreen } from "./LoadingScreen";
 import { MapFocusController } from "./MapFocusController";

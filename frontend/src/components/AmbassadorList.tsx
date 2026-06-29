@@ -1,7 +1,6 @@
 import type { Ambassador } from "../types/ambassador";
 import { Button } from "../ui/Button";
 import { CloseIcon } from "../ui/icons";
-
 import { AmbassadorListItem } from "./AmbassadorListItem";
 
 export interface AmbassadorListProps {
