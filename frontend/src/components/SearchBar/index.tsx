@@ -64,6 +64,10 @@ export function SearchBar({
 
   useEffect(() => {
     if (localQ === filters.q) return;
+    if (localQ === "") {
+      onChange({ ...filters, q: "" });
+      return;
+    }
     const id = setTimeout(() => {
       onChange({ ...filters, q: localQ });
     }, DEBOUNCE_MS);
@@ -145,7 +149,7 @@ export function SearchBar({
         ref={containerRef}
         role="search"
         onSubmit={handleSubmit}
-        className="pointer-events-auto absolute top-4 left-1/2 z-overlay-elevated flex w-[720px] max-w-[92vw] -translate-x-1/2 items-center gap-1 rounded-full bg-white/95 px-2 py-2 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
+        className="pointer-events-auto absolute top-4 left-4 z-overlay-elevated flex w-[560px] max-w-[calc(100vw-2rem)] items-center gap-1 rounded-full bg-white/95 px-2 py-2 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
       >
         <label htmlFor={inputId} className="sr-only">
           Search ambassadors by name, city, or specialty

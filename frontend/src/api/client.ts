@@ -82,19 +82,28 @@ export async function searchAmbassadors(
   filters: AppliedFilters,
 ): Promise<Ambassador[]> {
   const base = searchParams(filters);
-  const collected: RawAmbassador[] = [];
-  let page = 1;
-  let total = Infinity;
 
-  while (collected.length < total && page <= MAX_PAGES) {
-    const params = new URLSearchParams(base);
-    params.set("page", String(page));
-    params.set("limit", String(PAGE_LIMIT));
-    const data = await getJSON<AmbassadorPage>("/search", params);
-    collected.push(...data.items);
-    total = data.total;
-    if (data.items.length === 0) break;
-    page += 1;
+  const firstParams = new URLSearchParams(base);
+  firstParams.set("page", "1");
+  firstParams.set("limit", String(PAGE_LIMIT));
+  const firstData = await getJSON<AmbassadorPage>("/search", firstParams);
+
+  const collected: RawAmbassador[] = [...firstData.items];
+  const totalPages = Math.min(
+    Math.ceil(firstData.total / PAGE_LIMIT),
+    MAX_PAGES,
+  );
+
+  if (totalPages > 1 && firstData.items.length > 0) {
+    const pagePromises: Promise<AmbassadorPage>[] = [];
+    for (let page = 2; page <= totalPages; page++) {
+      const params = new URLSearchParams(base);
+      params.set("page", String(page));
+      params.set("limit", String(PAGE_LIMIT));
+      pagePromises.push(getJSON<AmbassadorPage>("/search", params));
+    }
+    const pages = await Promise.all(pagePromises);
+    for (const data of pages) collected.push(...data.items);
   }
 
   return collected

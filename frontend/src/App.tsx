@@ -10,7 +10,7 @@ function App() {
         </h1>
         <div id="header-filter-slot" className="ml-auto flex items-center" />
       </header>
-      <main className="relative flex-1">
+      <main className="relative flex-1 overflow-hidden">
         <AmbassadorMap />
       </main>
     </div>
