@@ -1,7 +1,5 @@
-import { useEffect, useState } from "react";
-
 import type { Ambassador } from "../types/ambassador";
-import { getInitials } from "../lib/initialsAvatar";
+import { Avatar } from "../ui/Avatar";
 
 export interface AmbassadorListItemProps {
   ambassador: Ambassador;
@@ -15,12 +13,6 @@ export const AmbassadorListItem = ({
   onSelect,
 }: AmbassadorListItemProps) => {
   const { _id, name, photo_url, location, expertise } = ambassador;
-  const initials = getInitials(name);
-  const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [photo_url]);
 
   return (
     <li>
@@ -30,23 +22,7 @@ export const AmbassadorListItem = ({
         aria-pressed={isSelected}
         className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:bg-neutral-100 aria-pressed:bg-wtm-blue/5"
       >
-        <div className="relative size-14 shrink-0 overflow-hidden rounded-full bg-neutral-200">
-          {photo_url && !imgFailed ? (
-            <img
-              src={photo_url}
-              alt=""
-              onError={() => setImgFailed(true)}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              className="wtm-brand-gradient absolute inset-0 flex items-center justify-center text-sm font-bold text-white"
-            >
-              {initials}
-            </div>
-          )}
-        </div>
+        <Avatar name={name} photoUrl={photo_url} size="md" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-wtm-black">{name}</p>
           <p className="truncate text-xs text-wtm-charcoal">

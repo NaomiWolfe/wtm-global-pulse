@@ -11,6 +11,7 @@ import { fetchNearby, searchAmbassadors } from "../../api/client";
 import { EMPTY_FILTERS, type AppliedFilters } from "../../lib/filterAmbassadors";
 import { useMediaQuery } from "../../lib/useMediaQuery";
 import type { Ambassador } from "../../types/ambassador";
+import { BottomPanel } from "../../ui/BottomPanel";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { SpinnerIcon } from "../../ui/icons";
@@ -327,10 +328,8 @@ export const AmbassadorMap = () => {
         />
       )}
       {showMobilePanel && (
-        <div
-          role="region"
-          aria-label={selectedAmbassador ? "Ambassador details" : "Search results"}
-          className="pointer-events-auto absolute inset-x-0 bottom-0 z-overlay flex max-h-[60vh] flex-col overflow-hidden rounded-t-sheet bg-white shadow-2xl ring-1 ring-black/5"
+        <BottomPanel
+          ariaLabel={selectedAmbassador ? "Ambassador details" : "Search results"}
         >
           {selectedAmbassador ? (
             <AmbassadorDetail
@@ -345,7 +344,7 @@ export const AmbassadorMap = () => {
               onClose={handleClearAllFilters}
             />
           )}
-        </div>
+        </BottomPanel>
       )}
     </div>
   );

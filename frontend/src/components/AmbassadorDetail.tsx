@@ -1,39 +1,13 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useState } from "react";
 
+import { splitAtSentence } from "../lib/splitAtSentence";
+import { SOCIAL_KINDS, SOCIAL_LABELS } from "../lib/social";
 import type { Ambassador } from "../types/ambassador";
 import { getInitials } from "../lib/initialsAvatar";
 import { Button } from "../ui/Button";
-import {
-  CloseIcon,
-  GitHubIcon,
-  LinkedInIcon,
-  PinIcon,
-  TwitterIcon,
-  type IconProps,
-} from "../ui/icons";
+import { CloseIcon, PinIcon } from "../ui/icons";
 
-const splitAtSentence = (text: string, n: number): [string, string] => {
-  const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
-  const segments = Array.from(segmenter.segment(text));
-  if (segments.length <= n) return [text, ""];
-  const first = segments.slice(0, n).map((s) => s.segment).join("").trim();
-  const rest = segments.slice(n).map((s) => s.segment).join("").trim();
-  return [first, rest];
-};
-
-type SocialKind = "linkedin" | "twitter" | "github";
-
-const SOCIAL_LABELS: Record<SocialKind, string> = {
-  linkedin: "LinkedIn",
-  twitter: "X / Twitter",
-  github: "GitHub",
-};
-
-const SOCIAL_ICONS: Record<SocialKind, (props: IconProps) => ReactElement> = {
-  linkedin: LinkedInIcon,
-  twitter: TwitterIcon,
-  github: GitHubIcon,
-};
+import { SocialButton } from "./SocialButton";
 
 export interface AmbassadorDetailProps {
   ambassador: Ambassador;
@@ -113,85 +87,63 @@ export const AmbassadorDetail = ({ ambassador, onClose }: AmbassadorDetailProps)
             {name}
           </h2>
 
-        {(social.linkedin || social.twitter || social.github) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {(["linkedin", "twitter", "github"] as const).map((kind) => {
-              const href = social[kind];
-              if (!href) return null;
-              return (
-                <SocialButton
-                  key={kind}
-                  href={href}
-                  label={`${name} on ${SOCIAL_LABELS[kind]}`}
-                  kind={kind}
-                />
-              );
-            })}
-          </div>
-        )}
-
-        <div className="mt-4 text-sm leading-relaxed text-wtm-black">
-          <span>{preview}</span>
-          {hasMore && (
-            <div
-              className={`grid transition-[grid-template-rows] duration-[600ms] ease-in-out ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
-            >
-              <div
-                className={`overflow-hidden transition-opacity duration-[600ms] ease-in-out ${expanded ? "opacity-100" : "opacity-0"}`}
-              >
-                <span> {rest}</span>
-              </div>
+          {(social.linkedin || social.twitter || social.github) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {SOCIAL_KINDS.map((kind) => {
+                const href = social[kind];
+                if (!href) return null;
+                return (
+                  <SocialButton
+                    key={kind}
+                    href={href}
+                    label={`${name} on ${SOCIAL_LABELS[kind]}`}
+                    kind={kind}
+                  />
+                );
+              })}
             </div>
           )}
-          {hasMore && (
-            <button
-              onClick={() => setExpanded((v) => !v)}
-              className="mt-1 block text-wtm-blue underline focus-visible:outline-none"
-            >
-              {expanded ? "Show Less" : "Read More"}
-            </button>
-          )}
-        </div>
 
-        {expertise.length > 0 && (
-          <ul
-            aria-label="Expertise"
-            className="mt-6 flex list-none flex-wrap gap-1.5 p-0"
-          >
-            {expertise.map((tag) => (
-              <li
-                key={tag}
-                className="rounded-full bg-wtm-seafoam px-3 py-1 text-xs font-semibold text-wtm-black"
+          <div className="mt-4 text-sm leading-relaxed text-wtm-black">
+            <span>{preview}</span>
+            {hasMore && (
+              <div
+                className={`grid transition-[grid-template-rows] duration-[600ms] ease-in-out ${expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
               >
-                {tag}
-              </li>
-            ))}
-          </ul>
-        )}
+                <div
+                  className={`overflow-hidden transition-opacity duration-[600ms] ease-in-out ${expanded ? "opacity-100" : "opacity-0"}`}
+                >
+                  <span> {rest}</span>
+                </div>
+              </div>
+            )}
+            {hasMore && (
+              <button
+                onClick={() => setExpanded((v) => !v)}
+                className="mt-1 block text-wtm-blue underline focus-visible:outline-none"
+              >
+                {expanded ? "Show Less" : "Read More"}
+              </button>
+            )}
+          </div>
+
+          {expertise.length > 0 && (
+            <ul
+              aria-label="Expertise"
+              className="mt-6 flex list-none flex-wrap gap-1.5 p-0"
+            >
+              {expertise.map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-full bg-wtm-seafoam px-3 py-1 text-xs font-semibold text-wtm-black"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </article>
-  );
-};
-
-interface SocialButtonProps {
-  href: string;
-  label: string;
-  kind: SocialKind;
-}
-
-const SocialButton = ({ href, label, kind }: SocialButtonProps) => {
-  const Icon = SOCIAL_ICONS[kind];
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={label}
-      className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-wtm-charcoal transition-colors hover:bg-wtm-charcoal hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wtm-blue"
-    >
-      <Icon className="size-4" />
-      {SOCIAL_LABELS[kind]}
-    </a>
   );
 };
