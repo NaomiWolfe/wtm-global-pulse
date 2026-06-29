@@ -1,271 +1,33 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, useMap, ZoomControl } from "react-leaflet";
+import { useMemo, useState } from "react";
+import { MapContainer, TileLayer, ZoomControl } from "react-leaflet";
 import L from "leaflet";
-import { createRoot, type Root } from "react-dom/client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 
-import { fetchNearby, searchAmbassadors } from "../api/client";
-import { EMPTY_FILTERS, type AppliedFilters } from "../lib/filterAmbassadors";
-import { geoToLatLng } from "../lib/coords";
-import type { Ambassador } from "../types/ambassador";
-import { ClusterLayer } from "./ClusterLayer";
-import { AmbassadorPopup } from "./AmbassadorPopup";
-import { PulseInfoBox } from "./PulseInfoBox";
-import { SearchBar } from "./SearchBar";
-import { Card } from "../ui/Card";
-import { Button } from "../ui/Button";
-import { SpinnerIcon } from "../ui/icons";
+import { fetchNearby, searchAmbassadors } from "../../api/client";
+import { EMPTY_FILTERS, type AppliedFilters } from "../../lib/filterAmbassadors";
+import { geoToLatLng } from "../../lib/coords";
+import type { Ambassador } from "../../types/ambassador";
+import { Card } from "../../ui/Card";
+import { Button } from "../../ui/Button";
+import { SpinnerIcon } from "../../ui/icons";
 
-const MIN_ZOOM = 2;
-const DEFAULT_CENTER: L.LatLngTuple = [20, 0];
-const NEARBY_ZOOM = 7;
+import { ClusterLayer } from "../ClusterLayer";
+import { PulseInfoBox } from "../PulseInfoBox";
+import { SearchBar } from "../SearchBar";
+
+import { DEFAULT_CENTER, MIN_ZOOM } from "./constants";
+import { LoadingScreen } from "./LoadingScreen";
+import { MapFocusController } from "./MapFocusController";
+import { NearbyFocusController } from "./NearbyFocusController";
+import { PopupController } from "./PopupController";
+import { ZoomTracker } from "./ZoomTracker";
+import type { NearbyCoords } from "./types";
+
 const EMPTY_AMBASSADORS: Ambassador[] = [];
-
-const LOADING_PHRASES = [
-  "Gathering ambassadors around the world…",
-  "Connecting Women Techmakers across continents…",
-  "Mapping the global community…",
-  "Loading your WTM ambassador map…",
-];
-
-const LoadingScreen = () => {
-  const [idx, setIdx] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => {
-      setIdx((i) => (i + 1) % LOADING_PHRASES.length);
-    }, 2500);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="pointer-events-none absolute inset-0 z-toast grid place-items-center bg-white/70 px-4 backdrop-blur-sm"
-    >
-      <Card className="flex max-w-sm flex-col items-center gap-4 px-8 py-6 text-center">
-        <SpinnerIcon className="size-10 animate-spin text-wtm-blue" />
-        <p className="text-base font-medium text-wtm-charcoal">
-          {LOADING_PHRASES[idx]}
-        </p>
-      </Card>
-    </div>
-  );
-};
-
-/** User coordinates for a "Near me" query. */
-interface NearbyCoords {
-  lat: number;
-  lng: number;
-}
-
-// Vertical screen position (as fraction of viewport height) where the marker
-// should land after panning, leaving room above for the popup card without
-// overlapping the header + search bar. Mobile popups are taller (stacked
-// layout), so anchor lower.
-function getMarkerAnchorFraction(): number {
-  return window.innerWidth < 640 ? 0.92 : 0.88;
-}
-
-interface PopupControllerProps {
-  selected: { ambassador: Ambassador; latlng: L.LatLng } | null;
-  skipPan?: boolean;
-  onClose: () => void;
-}
-
-function PopupController({ selected, skipPan, onClose }: PopupControllerProps) {
-  const map = useMap();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const rootRef = useRef<Root | null>(null);
-  const popupRef = useRef<L.Popup | null>(null);
-  const resizeObserverRef = useRef<ResizeObserver | null>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const programmaticCloseRef = useRef(false);
-
-  useEffect(() => {
-    const container = document.createElement("div");
-    containerRef.current = container;
-    rootRef.current = createRoot(container);
-    popupRef.current = L.popup({
-      maxWidth: 600,
-      minWidth: 320,
-      closeButton: true,
-      autoPan: false,
-      keepInView: false,
-      className: "wtm-popup-leaflet",
-    });
-
-    const ro = new ResizeObserver(() => {
-      const popup = popupRef.current;
-      if (popup && popup.isOpen()) popup.update();
-    });
-    ro.observe(container);
-    resizeObserverRef.current = ro;
-
-    const handlePopupClose = (e: L.PopupEvent) => {
-      if (e.popup === popupRef.current && !programmaticCloseRef.current) {
-        onCloseRef.current();
-      }
-    };
-    const closeOnMapInteraction = () => {
-      onCloseRef.current();
-    };
-    map.on("popupclose", handlePopupClose);
-    map.on("dragstart", closeOnMapInteraction);
-    map.on("zoomstart", closeOnMapInteraction);
-
-    return () => {
-      map.off("popupclose", handlePopupClose);
-      map.off("dragstart", closeOnMapInteraction);
-      map.off("zoomstart", closeOnMapInteraction);
-      ro.disconnect();
-      resizeObserverRef.current = null;
-      const root = rootRef.current;
-      rootRef.current = null;
-      popupRef.current = null;
-      containerRef.current = null;
-      queueMicrotask(() => root?.unmount());
-    };
-  }, [map]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const root = rootRef.current;
-    const popup = popupRef.current;
-    if (!container || !root || !popup) return;
-
-    if (!selected) {
-      programmaticCloseRef.current = true;
-      map.closePopup(popup);
-      programmaticCloseRef.current = false;
-      return;
-    }
-
-    if (!skipPan) {
-      const px = map.latLngToContainerPoint(selected.latlng);
-      const size = map.getSize();
-      const anchor = getMarkerAnchorFraction();
-      map.panBy(L.point(px.x - size.x / 2, px.y - size.y * anchor));
-    }
-    root.render(<AmbassadorPopup ambassador={selected.ambassador} />);
-    programmaticCloseRef.current = true;
-    popup.setLatLng(selected.latlng).setContent(container).openOn(map);
-    programmaticCloseRef.current = false;
-  }, [map, selected, skipPan]);
-
-  return null;
-}
-
-interface ZoomTrackerProps {
-  onZoom: (zoom: number) => void;
-}
-
-function ZoomTracker({ onZoom }: ZoomTrackerProps) {
-  const map = useMap();
-  useEffect(() => {
-    onZoom(map.getZoom());
-    const handler = () => onZoom(map.getZoom());
-    map.on("zoomend", handler);
-    return () => {
-      map.off("zoomend", handler);
-    };
-  }, [map, onZoom]);
-  return null;
-}
-
-interface MapFocusControllerProps {
-  filteredAmbassadors: Ambassador[];
-  selectedCountries: string[];
-  allAmbassadors: Ambassador[];
-}
-
-function MapFocusController({
-  filteredAmbassadors,
-  selectedCountries,
-  allAmbassadors,
-}: MapFocusControllerProps) {
-  const map = useMap();
-  const allAmbassadorsRef = useRef(allAmbassadors);
-  const prevCountriesRef = useRef(selectedCountries);
-  const isFirstRun = useRef(true);
-  const autoZoomedToSingle = useRef(false);
-
-  useEffect(() => {
-    allAmbassadorsRef.current = allAmbassadors;
-  }, [allAmbassadors]);
-
-  useEffect(() => {
-    if (isFirstRun.current) {
-      isFirstRun.current = false;
-      prevCountriesRef.current = selectedCountries;
-      return;
-    }
-
-    const countriesChanged = prevCountriesRef.current !== selectedCountries;
-    prevCountriesRef.current = selectedCountries;
-
-    if (filteredAmbassadors.length === 1) {
-      autoZoomedToSingle.current = true;
-      const latlng = geoToLatLng(filteredAmbassadors[0].location.coordinates);
-      const targetZoom = Math.max(map.getZoom(), 12);
-      // Position marker low on screen so the popup card opens above with room
-      // to clear the header + search bar. Mobile uses a lower anchor because
-      // the stacked popup layout is taller.
-      const size = map.getSize();
-      const anchor = getMarkerAnchorFraction();
-      const markerPoint = map.project(latlng, targetZoom);
-      const centerPoint = L.point(
-        markerPoint.x,
-        markerPoint.y - size.y * (anchor - 0.5),
-      );
-      map.flyTo(map.unproject(centerPoint, targetZoom), targetZoom, {
-        duration: 0.8,
-      });
-    } else if (autoZoomedToSingle.current) {
-      autoZoomedToSingle.current = false;
-      map.flyTo(DEFAULT_CENTER, MIN_ZOOM, { duration: 0.8 });
-    } else if (countriesChanged) {
-      if (selectedCountries.length === 1) {
-        const points = allAmbassadorsRef.current
-          .filter((a) => a.location.country === selectedCountries[0])
-          .map((a) => geoToLatLng(a.location.coordinates));
-        if (points.length > 0) {
-          map.flyToBounds(L.latLngBounds(points), {
-            padding: [60, 60],
-            maxZoom: 8,
-            duration: 0.8,
-          });
-        }
-      } else {
-        map.flyTo(DEFAULT_CENTER, MIN_ZOOM, { duration: 0.8 });
-      }
-    }
-  }, [filteredAmbassadors, selectedCountries, map]);
-
-  return null;
-}
-
-interface NearbyFocusControllerProps {
-  nearby: NearbyCoords | null;
-}
-
-function NearbyFocusController({ nearby }: NearbyFocusControllerProps) {
-  const map = useMap();
-  const prevNearbyRef = useRef<NearbyCoords | null>(null);
-
-  useEffect(() => {
-    if (nearby && nearby !== prevNearbyRef.current) {
-      map.flyTo([nearby.lat, nearby.lng], NEARBY_ZOOM, { duration: 0.8 });
-    }
-    prevNearbyRef.current = nearby;
-  }, [nearby, map]);
-
-  return null;
-}
 
 export function AmbassadorMap() {
   const [filters, setFilters] = useState<AppliedFilters>(EMPTY_FILTERS);
