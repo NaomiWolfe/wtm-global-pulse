@@ -3,6 +3,8 @@ from datetime import UTC, datetime
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ONBOARDED_TAG = "Technovation WTM"
+# Opt-in consent: only members carrying this Advocu tag appear on the public map.
+MAP_OPT_IN_TAG = "Ambassador Map"
 
 
 class _Socials(BaseModel):
@@ -59,3 +61,8 @@ class Member(BaseModel):
             return False
 
         return self.offboardDate <= datetime.now(UTC)
+
+    @property
+    def has_map_opt_in(self) -> bool:
+        """True when the member has opted in to appearing on the public map."""
+        return MAP_OPT_IN_TAG in self.tags
