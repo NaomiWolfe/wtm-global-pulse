@@ -31,6 +31,13 @@ html, body, #root {
   background: #D4DADC !important;
 }
 
+/* Desaturate the OpenStreetMap basemap so it blends with the gray app
+   background. Only the tile pane is filtered; markers and popups keep
+   their brand colors. */
+.leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.9) brightness(1.03);
+}
+
 /* Sit below the popup pane (z-700) and the PulseInfoBox (z-[500]) so they
    visually layer on top of the zoom buttons. */
 .leaflet-bottom.leaflet-right {
