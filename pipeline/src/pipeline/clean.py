@@ -16,13 +16,18 @@ TRACKING_PARAM_EXACT = {"ref", "fbclid", "gclid", "mc_cid", "mc_eid"}
 def clean_member(member: Member) -> Ambassador | None:
     """Transform an Advocu ``Member`` into an ``Ambassador`` document.
 
-    Returns ``None`` and logs when the member is already offboarded or has an
-    empty name (orchestrator will hard-delete those). Structural validation
-    (required fields) happens upstream in ``AdvocuClient`` — by the time a
-    ``Member`` reaches here, it is well-formed.
+    Returns ``None`` and logs when the member is already offboarded, has not
+    opted in to the map (no ``Ambassador Map`` tag), or has an empty name
+    (orchestrator will hard-delete those). Structural validation (required
+    fields) happens upstream in ``AdvocuClient`` — by the time a ``Member``
+    reaches here, it is well-formed.
     """
     if member.is_offboarded:
         logger.debug("skipping offboarded member userId=%s", member.userId)
+        return None
+
+    if not member.has_map_opt_in:
+        logger.debug("skipping member without map opt-in userId=%s", member.userId)
         return None
 
     data = member.data

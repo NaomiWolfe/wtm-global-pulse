@@ -9,7 +9,7 @@ Advocu API ──► fetch ──► clean ──► geocode ──► MongoDB u
 ```
 
 - **`sources/advocu/`** — Advocu adapter: OIDC `client_credentials`, paginated, retries on 429/5xx. **The only Advocu-aware package; swap this whole subpackage when Advocu is replaced (2027).** Public surface: `Member` (the wire-shape model) and `iter_member_profiles` (the iterator the orchestrator calls).
-- **`clean.py`** — Transforms `Member → Ambassador`: HTML stripping, URL normalisation, controlled-vocabulary expertise mapping. Drops offboarded members.
+- **`clean.py`** — Transforms `Member → Ambassador`: HTML stripping, URL normalisation, controlled-vocabulary expertise mapping. Drops offboarded members and anyone without the `Ambassador Map` opt-in tag in Advocu.
 - **`geocode.py`** — Nominatim lookups at ≤1 req/s, with a MongoDB-backed cache keyed by `city|country` so daily runs stay fast.
 - **`db.py`** — Mongo connection, indexes, and write helpers (upsert, prune).
 - **`models/ambassador.py`** — The domain model (`Ambassador`, `Location`, `Social`, `Coordinates`) — survives any source swap.

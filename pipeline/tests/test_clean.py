@@ -26,7 +26,7 @@ def _raw(**overrides) -> dict:
                 "github": "  ",
             },
         },
-        "tags": ["Technovation WTM"],
+        "tags": ["Technovation WTM", "Ambassador Map"],
     }
     base.update(overrides)
     return base
@@ -124,3 +124,17 @@ def test_dump_by_alias_emits_underscore_id():
     doc = amb.model_dump(by_alias=True)
     assert doc["_id"] == "u-1"
     assert "id" not in doc
+
+
+def test_member_without_map_opt_in_dropped():
+    assert clean_member(_member(tags=["Technovation WTM"])) is None
+
+
+def test_map_opt_in_without_onboarded_tag_dropped():
+    assert clean_member(_member(tags=["Ambassador Map"])) is None
+
+
+def test_offboarded_member_with_map_opt_in_dropped():
+    yesterday = datetime.now(UTC) - timedelta(days=1)
+    member = _member(tags=["Technovation WTM", "Ambassador Map"], offboardDate=yesterday)
+    assert clean_member(member) is None
