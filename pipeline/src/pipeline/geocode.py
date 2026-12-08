@@ -40,15 +40,21 @@ class Geocoder:
             min_delay_seconds=min_delay_seconds
         )
 
-    def __call__(self, city: str | None, country: str) -> list[float] | None:
-        """Call the instance directly: coords = geocoder("Paris", "France")"""
-        if not (key := _cache_key(city, country)):
+    def __call__(
+            self, city: str | None, country: str, state: str | None = None
+    ) -> list[float] | None:
+        """Call the instance directly: coords = geocoder("Paris", "France")
+
+        ``state`` (Advocu ``cityState``) is tried first when present, so duplicate
+        city names resolve to the right place.
+        """
+        if not (key := _cache_key(city, country, state)):
             return None
 
         if (cached := self._cache.find_one({"_id": key})) and "coordinates" in cached:
             return cast(list[float], cached["coordinates"])
 
-        for query in _query_fallbacks(city, country):
+        for query in _query_fallbacks(city, country, state):
             try:
                 if location := self._geocode(query):
                     coords = [location.longitude, location.latitude]
@@ -68,11 +74,12 @@ class Geocoder:
         return None
 
 
-def _query_fallbacks(city: str | None, country: str) -> list[str]:
+def _query_fallbacks(city: str | None, country: str, state: str | None = None) -> list[str]:
     """Yield Nominatim queries from most-specific to country-only, deduped."""
     simplified = re.sub(r"\s*\([^)]*\)", "", country).strip()
 
     candidates = [
+        f"{city}, {state}, {simplified or country}" if city and state else "",
         f"{city}, {country}" if city else country,
         f"{city}, {simplified}" if city and simplified else simplified,
         simplified,
@@ -80,9 +87,15 @@ def _query_fallbacks(city: str | None, country: str) -> list[str]:
     return list(dict.fromkeys(c for c in candidates if c))
 
 
-def _cache_key(city: str | None, country: str) -> str | None:
+def _cache_key(city: str | None, country: str, state: str | None = None) -> str | None:
+    """``city|country``, or ``city|state|country`` when a state is known.
+
+    Records without a state keep their existing keys, so no mass re-geocode.
+    """
     if not (country_norm := _norm(country)):
         return None
+    if state_norm := _norm(state):
+        return f"{_norm(city)}|{state_norm}|{country_norm}"
     return f"{_norm(city)}|{country_norm}"
 
 

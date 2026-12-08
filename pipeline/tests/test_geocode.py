@@ -124,3 +124,36 @@ def test_full_miss_still_does_not_cache():
 def test_query_fallbacks_dedupes_when_country_has_no_parenthetical():
     """`Lagos, Nigeria` and `Lagos, Nigeria` are identical — yield once, plus `Nigeria`."""
     assert list(_query_fallbacks("Lagos", "Nigeria")) == ["Lagos, Nigeria", "Nigeria"]
+
+
+def test_state_is_queried_first_and_cached_under_its_own_key():
+    """Brunswick, Georgia must not reuse the Brunswick (Virginia) cache entry."""
+    db = FakeDB()
+    db["geocode_cache"].docs["brunswick|united states of america"] = {
+        "_id": "brunswick|united states of america",
+        "coordinates": [-77.8670883, 36.7788996],  # Brunswick County, Virginia
+    }
+    queries = []
+    georgia = SimpleNamespace(longitude=-81.4914894, latitude=31.1499528)
+
+    def fake_geocode(query: str):
+        queries.append(query)
+        return georgia if query == "Brunswick, Georgia, United States of America" else None
+
+    geocoder = Geocoder(db, user_agent="test", geocode_fn=fake_geocode)
+    coords = geocoder("Brunswick", "United States of America", "Georgia")
+    assert coords == [-81.4914894, 31.1499528]
+    assert queries == ["Brunswick, Georgia, United States of America"]
+    assert "brunswick|georgia|united states of america" in db["geocode_cache"].docs
+
+
+def test_no_state_keeps_existing_cache_key_and_queries():
+    assert _cache_key("Lagos", "Nigeria", None) == "lagos|nigeria"
+    assert _cache_key("Lagos", "Nigeria", "  ") == "lagos|nigeria"
+    assert list(_query_fallbacks("Lagos", "Nigeria")) == ["Lagos, Nigeria", "Nigeria"]
+
+
+def test_state_query_uses_simplified_country():
+    assert _query_fallbacks("La Paz", "Bolivia (Plurinational State of)", "La Paz")[0] == (
+        "La Paz, La Paz, Bolivia"
+    )

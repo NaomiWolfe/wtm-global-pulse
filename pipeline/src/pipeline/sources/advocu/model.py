@@ -23,6 +23,9 @@ class _MemberData(BaseModel):
     bio_plain_text: str | None = None
     country: str
     city: str | None = None
+    # Undocumented beyond "-" in the Advocu API docs; optional. Disambiguates
+    # duplicate city names (e.g. Brunswick, Georgia vs. Brunswick, Virginia).
+    cityState: str | None = None
     technicalSkills: list[str] = Field(default_factory=list)
     socials: _Socials = Field(default_factory=_Socials)
 

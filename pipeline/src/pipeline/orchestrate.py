@@ -37,6 +37,7 @@ class RunStats:
     skipped_clean: int = 0
     skipped_geocode: int = 0
     overridden: int = 0
+    with_state: int = 0
     deleted: int = 0
     succeeded: bool = False
 
@@ -55,7 +56,7 @@ def pipeline_run_stats() -> Iterator[RunStats]:
         duration = time.monotonic() - started
         logger.info(
             "pipeline %s in %.1fs: fetched=%d upserted=%d "
-            "skipped_clean=%d skipped_geocode=%d overridden=%d deleted=%d",
+            "skipped_clean=%d skipped_geocode=%d overridden=%d with_state=%d deleted=%d",
             status,
             duration,
             stats.fetched,
@@ -63,6 +64,7 @@ def pipeline_run_stats() -> Iterator[RunStats]:
             stats.skipped_clean,
             stats.skipped_geocode,
             stats.overridden,
+            stats.with_state,
             stats.deleted,
         )
 
@@ -156,7 +158,10 @@ def _located(
             yield ambassador
             continue
 
-        coords = geocoder(ambassador.location.city, ambassador.location.country)
+        location = ambassador.location
+        if location.state:
+            stats.with_state += 1
+        coords = geocoder(location.city, location.country, location.state)
         if coords is None:
             stats.skipped_geocode += 1
             logger.warning(

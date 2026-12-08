@@ -45,7 +45,12 @@ def clean_member(member: Member) -> Ambassador | None:
         name=name,
         photo_url=avatar,
         bio=_extract_bio(data.bio_plain_text, data.bio),
-        location=Location(city=data.city, country=data.country, coordinates=None),
+        location=Location(
+            city=data.city,
+            state=_clean_str(data.cityState),
+            country=data.country,
+            coordinates=None,
+        ),
         expertise=_dedupe_preserve_order(data.technicalSkills),
         social=Social(
             linkedin=_normalise_url(data.socials.linkedin),
@@ -55,6 +60,10 @@ def clean_member(member: Member) -> Ambassador | None:
         last_synced=datetime.now(UTC),
         is_active=True,
     )
+
+
+def _clean_str(value: str | None) -> str | None:
+    return value.strip() or None if value else None
 
 
 def _extract_bio(plain: str | None, html: str | None) -> str:

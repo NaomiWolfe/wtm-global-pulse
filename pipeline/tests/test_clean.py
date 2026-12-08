@@ -138,3 +138,19 @@ def test_offboarded_member_with_map_opt_in_dropped():
     yesterday = datetime.now(UTC) - timedelta(days=1)
     member = _member(tags=["Technovation WTM", "Ambassador Map"], offboardDate=yesterday)
     assert clean_member(member) is None
+
+
+def test_city_state_flows_into_location_state():
+    raw = _raw()
+    raw["data"] = {**raw["data"], "city": "Brunswick", "cityState": " Georgia ",
+                   "country": "United States of America"}
+    amb = clean_member(Member.model_validate(raw))
+    assert amb is not None
+    assert amb.location.state == "Georgia"
+
+
+def test_missing_or_blank_city_state_is_none():
+    assert clean_member(_member()).location.state is None
+    raw = _raw()
+    raw["data"] = {**raw["data"], "cityState": "   "}
+    assert clean_member(Member.model_validate(raw)).location.state is None
