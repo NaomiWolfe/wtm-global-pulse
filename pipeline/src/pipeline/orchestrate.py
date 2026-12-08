@@ -1,7 +1,7 @@
 import logging
 import sys
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
@@ -17,6 +17,7 @@ from .db import (
     upsert_raw_member,
 )
 from .geocode import Geocoder
+from .location_overrides import LOCATION_OVERRIDES
 from .models.ambassador import Ambassador, Coordinates
 from .settings import Settings, get_settings
 from .sources.advocu import Member, iter_member_profiles
@@ -35,6 +36,7 @@ class RunStats:
     upserted: int = 0
     skipped_clean: int = 0
     skipped_geocode: int = 0
+    overridden: int = 0
     deleted: int = 0
     succeeded: bool = False
 
@@ -53,13 +55,14 @@ def pipeline_run_stats() -> Iterator[RunStats]:
         duration = time.monotonic() - started
         logger.info(
             "pipeline %s in %.1fs: fetched=%d upserted=%d "
-            "skipped_clean=%d skipped_geocode=%d deleted=%d",
+            "skipped_clean=%d skipped_geocode=%d overridden=%d deleted=%d",
             status,
             duration,
             stats.fetched,
             stats.upserted,
             stats.skipped_clean,
             stats.skipped_geocode,
+            stats.overridden,
             stats.deleted,
         )
 
@@ -139,9 +142,20 @@ def _located(
         ambassadors: Iterable[Ambassador],
         geocoder: Geocoder,
         stats: RunStats,
+        overrides: Mapping[str, list[float]] = LOCATION_OVERRIDES,
 ) -> Iterator[Ambassador]:
-    """Attach coordinates, falling back to DEFAULT_COORDINATES on geocode miss."""
+    """Attach coordinates, falling back to DEFAULT_COORDINATES on geocode miss.
+
+    Hand-checked ``overrides`` (keyed by userId) win over Nominatim, for city names
+    that exist in more than one place. See ``location_overrides.py``.
+    """
     for ambassador in ambassadors:
+        if (override := overrides.get(ambassador.id)) is not None:
+            stats.overridden += 1
+            ambassador.location.coordinates = Coordinates(coordinates=list(override))
+            yield ambassador
+            continue
+
         coords = geocoder(ambassador.location.city, ambassador.location.country)
         if coords is None:
             stats.skipped_geocode += 1

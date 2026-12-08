@@ -127,6 +127,45 @@ def test_located_falls_back_to_default_and_still_yields(caplog):
     assert "DEFAULT_COORDINATES" in caplog.text
 
 
+def test_located_uses_override_without_calling_geocoder():
+    stats = RunStats()
+
+    def boom(city, country):
+        raise AssertionError("geocoder should not be called for an overridden userId")
+
+    overrides = {"a": [-81.4914894, 31.1499528]}
+    result = list(_located([_ambassador("a", city="Brunswick")], boom, stats, overrides))
+    assert result[0].location.coordinates.coordinates == [-81.4914894, 31.1499528]
+    assert stats.overridden == 1
+    assert stats.skipped_geocode == 0
+
+
+def test_located_override_only_moves_listed_userid():
+    stats = RunStats()
+    calls = []
+
+    def geocoder(city, country):
+        calls.append((city, country))
+        return [-77.8670883, 36.7788996]
+
+    overrides = {"a": [-81.4914894, 31.1499528]}
+    ambassadors = [_ambassador("a", city="Brunswick"), _ambassador("b", city="Brunswick")]
+    result = list(_located(ambassadors, geocoder, stats, overrides))
+    assert result[0].location.coordinates.coordinates == [-81.4914894, 31.1499528]
+    assert result[1].location.coordinates.coordinates == [-77.8670883, 36.7788996]
+    assert calls == [("Brunswick", "Nigeria")]
+    assert stats.overridden == 1
+
+
+def test_location_overrides_are_valid_lng_lat():
+    from pipeline.location_overrides import LOCATION_OVERRIDES
+
+    for user_id, coords in LOCATION_OVERRIDES.items():
+        assert user_id, "userId must not be empty"
+        lng, lat = coords
+        assert -180 <= lng <= 180 and -90 <= lat <= 90, user_id
+
+
 class FakeDB:
     def __getitem__(self, name):
         return self
