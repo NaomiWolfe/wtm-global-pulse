@@ -1,7 +1,8 @@
 """Hand-checked coordinates for Ambassadors whose city name is ambiguous.
 
-Advocu sends only ``city`` and ``country`` (no state or region), so a query like
-"Brunswick, United States of America" can resolve to the wrong place. Entries here
+Advocu's optional ``cityState`` field disambiguates most duplicate city names, but
+when it is empty a query like "Brunswick, United States of America" can resolve to
+the wrong place. Use this list as a backup for those cases. Entries here
 are keyed by Advocu ``userId`` so only the listed person moves; anyone else with the
 same city name is still geocoded normally.
 
